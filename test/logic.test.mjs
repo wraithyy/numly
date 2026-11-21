@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreOf, nextStats, streakNow, consistentCodes, digitCounts, tierOf } from '../shared/logic.js';
+import { scoreOf, nextStats, streakNow, consistentCodes, digitCounts, tierOf, upgradeStats, avgTries } from '../shared/logic.js';
 import { I18N, LANGS, detectLang, translator } from '../web/src/lib/i18n.js';
 
 test('scoreOf counts exact positional matches only', () => {
@@ -13,12 +13,22 @@ test('scoreOf counts exact positional matches only', () => {
 test('nextStats builds streaks, counts a day once and resets after a gap', () => {
   let s = { won: 0, streak: 0, best: 0, last: null, hist: {} };
   s = nextStats(s, '2026-11-18', 3);
-  assert.deepEqual([s.won, s.streak, s.hist['3']], [1, 1, 1]);
+  assert.deepEqual([s.won, s.streak, s.tiers.pink], [1, 1, 1]);
   s = nextStats(s, '2026-11-19', 12);
-  assert.deepEqual([s.streak, s.best, s.hist['11+']], [2, 2, 1]);
+  assert.deepEqual([s.streak, s.best, s.tiers.gold], [2, 2, 1]);
   assert.equal(nextStats(s, '2026-11-19', 4), s);
-  s = nextStats(s, '2026-11-21', 2);
-  assert.deepEqual([s.won, s.streak, s.best], [3, 1, 2]);
+  s = nextStats(s, '2026-11-21', 17, true);
+  assert.deepEqual([s.won, s.streak, s.best, s.tiers.silver, s.min, s.sum], [3, 1, 2, 1, 3, 32]);
+  assert.equal(avgTries(s), 10.7);
+});
+
+test('upgradeStats rebuilds tiers from the old histogram, using saved games where they match', () => {
+  const old = { won: 3, streak: 1, best: 2, last: '2026-11-20', hist: { 9: 1, '11+': 2 } };
+  const s = upgradeStats(old, [{ tries: 16, pad: false }, { tries: 9, pad: true }]);
+  assert.deepEqual(s.tiers, { silver: 1, purple: 1, gold: 1 }); // the unmatched 11+ counts as 11
+  assert.deepEqual([s.sum, s.min, s.won], [36, 9, 3]);
+  assert.equal(upgradeStats(s), s);
+  assert.equal(avgTries({ won: 0 }), null);
 });
 
 test('streakNow lapses after a skipped day', () => {

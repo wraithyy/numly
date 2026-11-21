@@ -29,6 +29,7 @@ let padUsed = () => false;
 let ws = null;
 let backoff = 1000;
 let retry = null;
+let lastMessage = 0; // when the server last sent anything
 
 function send(msg) {
   if (ws?.readyState !== WebSocket.OPEN) return false;
@@ -83,6 +84,7 @@ function connect() {
     sendPendingInvite();
   };
   socket.onmessage = e => {
+    lastMessage = Date.now();
     const msg = JSON.parse(e.data);
     if (msg.type === 'state') onState(msg);
     else if (msg.type === 'ack') onAck(msg);
@@ -115,9 +117,10 @@ export function startFriends(deps) {
   padUsed = deps.padUsed;
   addEventListener('online', () => { if (!ws) connect(); });
   addEventListener('offline', () => (friends.status = 'off'));
-  // Phones suspend background tabs; reconnect as soon as the game is visible again.
+  // Phones suspend background tabs and may leave a dead socket that still looks open (iOS Safari),
+  // missing every update meanwhile. Always start a fresh one when the game is visible again.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !ws && navigator.onLine) connect();
+    if (document.visibilityState === 'visible' && navigator.onLine) connect();
   });
   publicId(player).then(pub => {
     friends.myPub = pub;
@@ -139,10 +142,43 @@ export function setName(raw) {
   return true;
 }
 
+/** A friend's link (or just its id) pasted in: for an installed app, which a tapped link would not open. */
+export function requestFrom(text) {
+  let pub = text.trim();
+  try {
+    pub = new URL(pub).searchParams.get('f') ?? pub;
+  } catch {
+    // Not a URL: maybe the bare id.
+  }
+  if (!isPub(pub)) {
+    friends.notice = { key: 'badLink' };
+    return false;
+  }
+  if (pub === friends.myPub) {
+    friends.notice = { key: 'ownLink' };
+    return false;
+  }
+  sfx.key();
+  if (!send({ type: 'request', to: pub })) {
+    friends.notice = { key: 'requestFailed' };
+    return false;
+  }
+  return true;
+}
+
 export const accept = pub => { sfx.key(); send({ type: 'accept', from: pub }); };
 export const reject = pub => { sfx.key(); send({ type: 'reject', from: pub }); };
 export const cancel = pub => { sfx.key(); send({ type: 'cancel', to: pub }); };
 export const unfriend = pub => send({ type: 'unfriend', pub });
+
+/** Fresh results when the friends dialog opens, in case an update was missed. */
+export function refresh() {
+  if (!friends.name || !navigator.onLine) return;
+  const before = lastMessage;
+  if (!send({ type: 'hello', player, name: friends.name, pad: padUsed() })) return connect();
+  // The server answers a hello with the current state; silence means the socket is dead.
+  setTimeout(() => { if (lastMessage === before) connect(); }, 3000);
+}
 
 /** Fields the guess request needs so the server counts the try. */
 export const guessInfo = () => ({ player, name: friends.name || undefined });

@@ -190,3 +190,18 @@ test('viewing the week creates no player row; a try does', async () => {
   assert.equal(view.status, 200);
   assert.equal(s.q(`SELECT COUNT(*) AS n FROM players WHERE pub = ?`, C)[0].n, 0);
 });
+
+test('the weekly top lists everyone who solved, friends or not, without their ids', async () => {
+  const { s, env } = setup();
+  const C = 'cccccccccccccccc';
+  s.touch(C, 'Cy');
+  const code = await codeOf(env);
+  await s.weekly.guess(B, WEEK, wrongFor(code), MON);
+  await s.weekly.guess(B, WEEK, code, MON + 1);
+  await s.weekly.guess(C, WEEK, code, MON + 2);
+  await s.weekly.guess(A, WEEK, wrongFor(code), MON + 3); // still trying: not listed
+  const top = s.weekly.top(C, WEEK);
+  assert.deepEqual(top.top, [{ name: 'Cy', tries: 1, pad: false, me: true }, { name: 'Bob', tries: 2, pad: false, me: false }]);
+  assert.deepEqual([top.week, top.total, top.pos, s.weekly.top(A, WEEK).pos], [WEEK, 2, 1, null]);
+  assert.ok(!JSON.stringify(top).includes(B));
+});

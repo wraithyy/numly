@@ -114,3 +114,13 @@ test('transfer: bad input never reaches the Durable Object, a typed code is norm
   await transfer({ action: 'claim', code: ' k7qa-mz4p ' });
   assert.deepEqual(events.at(-1).body, { action: 'claim', code: 'K7QAMZ4P', ip: '' });
 });
+
+test('top: only a well-formed public id reaches the Durable Object', async () => {
+  const top = body => worker.fetch(new Request('http://x/api/top', { method: 'POST', body: JSON.stringify(body) }), env);
+  const before = events.length;
+  assert.equal((await top({ pub: 'player-123456789' })).status, 400);
+  assert.equal((await top({})).status, 400);
+  assert.equal(events.length, before);
+  await top({ pub: 'aaaaaaaaaaaaaaaa' });
+  assert.deepEqual(events.at(-1).body, { pub: 'aaaaaaaaaaaaaaaa' });
+});

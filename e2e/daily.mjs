@@ -61,7 +61,7 @@ export async function daily({ base, env }) {
     check('streak', (await p.ev(`[...document.querySelectorAll('.plate')].map(x => x.textContent).join('|')`)).includes('SÉRIE 1'));
     await p.ev(`document.getElementById('statsBtn').click()`);
     await sleep(200);
-    check('stats', (await p.text('#stats .tiles b')) === '1' && (await p.text('#stats .bar.today span')) === '2');
+    check('stats', (await p.text('#stats .tiles b')) === '1' && (await p.ev(`document.querySelector('#stats .bar.today')?.classList.contains('silver')`)) && (await p.text('#stats .tiles div:nth-child(4) b')) === '2');
     await p.ev(`document.getElementById('stats').close()`);
     await p.ev(`(() => { const s = document.getElementById('lang'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await sleep(100);
@@ -124,6 +124,44 @@ export async function friends({ base }) {
     await sleep(1200);
     check('unfriend removes both sides', !(await rows(bob)).some(r => r.includes('Ann')));
     check('no page errors', !ann.errors.length && !bob.errors.length, [...ann.errors, ...bob.errors].join(' | '));
+  } finally {
+    ann.close();
+    bob.close();
+  }
+}
+
+/** Both play first and become friends afterwards: each must see the other's game so far. */
+export async function friendsLate({ base }) {
+  const ann = await browser(base, 9307);
+  const bob = await browser(base, 9308);
+  const rows = b => b.ev(`[...document.querySelectorAll('#friendRanks li.rank')].map(li => li.textContent.replace(/\\s+/g, ' ').trim())`);
+  try {
+    await ann.reset('Ann');
+    await bob.reset('Bob');
+    await ann.type('12345', 3000);
+    await ann.type('67890', 3000);
+    await bob.type('11111', 3000);
+    // Bob plays in an installed app, so he pastes Ann's link instead of opening it.
+    await bob.ev(`document.getElementById('friendsBtn').click()`);
+    await sleep(300);
+    await bob.ev(`{ const i = document.getElementById('pasteInput'); i.value = 'garbage'; i.dispatchEvent(new Event('input', { bubbles: true })); i.form.requestSubmit() }`);
+    await sleep(200);
+    check('a pasted non-link is refused', (await bob.text('#friendsNote'))?.includes('není odkaz'), await bob.text('#friendsNote'));
+    await bob.ev(`{ const i = document.getElementById('pasteInput'); i.value = location.origin + '/?f=${await ann.pubOf()}&n=Ann'; i.dispatchEvent(new Event('input', { bubbles: true })); i.form.requestSubmit() }`);
+    await sleep(1200);
+    check('a pasted link sends the request', (await bob.ev(`[...document.querySelectorAll('#outgoing li .who')].map(e => e.textContent).join()`)).includes('Ann'), (await bob.text('#friendsNote')) + ' / ' + (await bob.ev(`document.getElementById('pasteInput').value`)));
+    await bob.ev(`document.getElementById('friends').close()`);
+    await ann.ev(`document.getElementById('friendsBtn').click()`);
+    await sleep(300);
+    await ann.ev(`[...document.querySelectorAll('#incoming .btn')].find(b => b.textContent === 'Přijmout').click()`);
+    await sleep(1500);
+    check('Ann sees Bob\'s earlier try', (await rows(ann)).some(r => r.includes('Bob') && r.includes('1')), JSON.stringify(await rows(ann)));
+    check('Bob sees Ann\'s earlier tries', (await rows(bob)).some(r => r.includes('Ann') && r.includes('2')), JSON.stringify(await rows(bob)));
+    await bob.go('/', 1500);
+    await bob.ev(`document.getElementById('friendsBtn').click()`);
+    await sleep(500);
+    check('still there after a reload', (await rows(bob)).some(r => r.includes('Ann') && r.includes('2')), JSON.stringify(await rows(bob)));
+    check('nobody opened yet: the public top says so', (await bob.text('#topRanks'))?.includes('nikdo'), await bob.text('#topRanks'));
   } finally {
     ann.close();
     bob.close();

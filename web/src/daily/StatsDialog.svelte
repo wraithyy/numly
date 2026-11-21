@@ -1,5 +1,5 @@
 <script>
-  import { LEN, archiveDays, dayNumber, streakNow } from '../../../shared/logic.js';
+  import { LEN, archiveDays, avgTries, dayNumber, streakNow } from '../../../shared/logic.js';
   import { ui } from '../lib/app.svelte.js';
   import { load } from '../lib/storage.js';
   import { transfer } from '../lib/transfer.svelte.js';
@@ -12,9 +12,12 @@
   };
   const t = $derived(ui.t);
 
-  const BUCKETS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11+'];
-  const max = $derived(Math.max(1, ...BUCKETS.map(k => game.stats.hist[k] || 0)));
-  const todays = $derived(!archived && won() ? (game.guesses.length > 10 ? '11+' : String(game.guesses.length)) : null);
+  // One bar per reward tier, as the safe shows it once open.
+  const TIER_ROWS = [['pink', '≤10'], ['gold', '11–14'], ['purple', '15–20'], ['blue', '21+'], ['silver', null]];
+  const tiers = $derived(game.stats.tiers || {});
+  const max = $derived(Math.max(1, ...TIER_ROWS.map(([k]) => tiers[k] || 0)));
+  const todays = $derived(!archived && won() ? game.tier : null);
+  const avg = $derived(avgTries(game.stats));
 
   function dayState(d) {
     const { guesses, hits } = load(`numly2-${d}`, { guesses: [], hits: {} });
@@ -26,20 +29,18 @@
 
 <dialog id="stats" bind:this={dialog}>
   <h2>{t('statsTitle')}</h2>
-  <div class="tiles">
+  <div class="tiles four">
     <div><b>{game.stats.won}</b><span>{t('sWon')}</span></div>
     <div><b>{streakNow(game.stats, today)}</b><span>{t('sStreak')}</span></div>
-    <div><b>{game.stats.best}</b><span>{t('sBest')}</span></div>
+    <div><b>{avg == null ? '–' : avg.toLocaleString(ui.lang)}</b><span>{t('sAvg')}</span></div>
+    <div><b>{game.stats.min ?? '–'}</b><span>{t('sFewest')}</span></div>
   </div>
-  <div class="hist">
-    {#each BUCKETS as k (k)}
-      {@const v = game.stats.hist[k] || 0}
-      <div class="bar" class:today={k === todays}><span>{k}</span><i style:width="{(v / max) * 100}%">{v}</i></div>
+  <div class="hist tierhist" title={t('tiers')}>
+    {#each TIER_ROWS as [k, label] (k)}
+      {@const v = tiers[k] || 0}
+      <div class="bar {k}" class:today={k === todays}><span><em class="dot"></em>{label ?? t('padMark')}</span><i style:width="{(v / max) * 100}%">{v}</i></div>
     {/each}
   </div>
-  <p class="tierlegend" title={t('tiers')}>
-    <span><i class="pink"></i>≤10</span><span><i class="gold"></i>11–14</span><span><i class="purple"></i>15–20</span><span><i class="blue"></i>21+</span><span><i class="silver"></i>{t('pad').toLowerCase()}</span>
-  </p>
 
   <h3 class="subtitle">{t('archiveTitle')}</h3>
   <p class="note">{days.length ? t('archiveNote') : t('archiveEmpty')}</p>

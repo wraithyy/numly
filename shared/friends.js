@@ -28,3 +28,15 @@ export function compareRows(a, b) {
   if (a.solved) return a.tries - b.tries || (a.solvedAt ?? 0) - (b.solvedAt ?? 0);
   return b.tries - a.tries || a.name.localeCompare(b.name);
 }
+
+export const TOP_N = 10;
+
+/**
+ * A public leaderboard from rows already in ranking order: the first TOP_N (names, results and whether
+ * a row is `pub`, never other players' ids) and `pub`'s own position among all of them, or null.
+ */
+export function topOf(rows, pub, n = TOP_N) {
+  const top = rows.slice(0, n).map(r => ({ name: r.name || '', tries: r.tries, pad: Boolean(r.pad), me: r.pub === pub }));
+  const i = rows.findIndex(r => r.pub === pub);
+  return { top, total: rows.length, pos: i < 0 ? null : i + 1 };
+}

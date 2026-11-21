@@ -20,19 +20,45 @@ export const scoreOf = (guess, code) => [...guess].filter((d, i) => d === code[i
 /** Shift a YYYY-MM-DD date string by n days (UTC-based, so DST never skews it). */
 export const shiftDay = (day, n) => new Date(Date.parse(day) + n * DAY_MS).toISOString().slice(0, 10);
 
+/** Add one won game to the totals: try sum, fewest tries and the reward tier it earned. */
+const addGame = (stats, tries, pad) => {
+  const tier = tierOf(tries, pad);
+  return {
+    ...stats,
+    sum: (stats.sum || 0) + tries,
+    min: stats.min == null ? tries : Math.min(stats.min, tries),
+    tiers: { ...stats.tiers, [tier]: (stats.tiers?.[tier] || 0) + 1 },
+  };
+};
+
 /** Record a win for `day` solved in `tries` attempts. Returns the same object if the day already counted. */
-export function nextStats(stats, day, tries) {
+export function nextStats(stats, day, tries, pad = false) {
   if (stats.last === day) return stats;
   const streak = stats.last === shiftDay(day, -1) ? stats.streak + 1 : 1;
-  const bucket = tries > 10 ? '11+' : String(tries);
-  return {
-    won: stats.won + 1,
-    streak,
-    best: Math.max(stats.best, streak),
-    last: day,
-    hist: { ...stats.hist, [bucket]: (stats.hist[bucket] || 0) + 1 },
-  };
+  return addGame({ ...stats, won: stats.won + 1, streak, best: Math.max(stats.best, streak), last: day }, tries, pad);
 }
+
+/**
+ * Stats saved before tiers existed only kept a 1..10 / 11+ histogram. Rebuild the totals from it,
+ * taking exact tries and notepad use from `saved` games still on the device where one matches.
+ */
+export function upgradeStats(stats, saved = []) {
+  if (stats.tiers) return stats;
+  const pool = [...saved];
+  const take = match => { const i = pool.findIndex(match); return i < 0 ? null : pool.splice(i, 1)[0]; };
+  let next = { ...stats, sum: 0, min: null, tiers: {} };
+  for (const [k, n] of Object.entries(stats.hist || {})) {
+    const over = k === '11+';
+    for (let j = 0; j < n; j++) {
+      const g = take(over ? x => x.tries > 10 : x => x.tries === Number(k)) ?? { tries: over ? 11 : Number(k), pad: false };
+      next = addGame(next, g.tries, g.pad);
+    }
+  }
+  return next;
+}
+
+/** Average tries per won game, one decimal; null before the first win. */
+export const avgTries = stats => (stats.won ? Math.round((10 * (stats.sum || 0)) / stats.won) / 10 : null);
 
 /** The streak as it should be displayed today: it lapses once a whole day is skipped. */
 export const streakNow = (stats, day) => (stats.last === day || stats.last === shiftDay(day, -1) ? stats.streak : 0);

@@ -1,23 +1,49 @@
 <script>
   import { ui } from './lib/app.svelte.js';
-  import { friends, setName, accept, reject, cancel, unfriend, friendLink } from './lib/friends.svelte.js';
+  import { friends, setName, accept, reject, cancel, unfriend, friendLink, requestFrom, refresh } from './lib/friends.svelte.js';
 
   let dialog;
   let nameInput = $state();
   let editing = $state(false);
   let draft = $state(friends.name);
   let linkLabel = $state(null);
+  let pasted = $state('');
+  function addPasted(e) {
+    e.preventDefault();
+    if (requestFrom(pasted)) pasted = '';
+  }
 
   export function show() {
     friends.notice = null;
     dialog.showModal();
+    refresh();
+    loadTop();
   }
+
+  // Friends today or this week, and the public top for the same game.
+  let tab = $state('day');
+  let top = $state(null);
+  const TOP_N = 10;
+  async function loadTop() {
+    if (!friends.myPub) return;
+    try {
+      const res = await fetch('/api/top', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pub: friends.myPub }) });
+      top = res.ok ? await res.json() : null;
+    } catch (err) {
+      console.error('Leaderboard request failed:', err);
+      top = null;
+    }
+  }
+  const week = $derived(tab === 'week' && friends.week);
+  const rows = $derived(week ? friends.week.rows : friends.rows);
+  const board = $derived(tab === 'week' ? top?.week : top?.day);
 
   // A friend link arrived: open right away so the player sees what happens with it.
   $effect(() => {
     if (friends.open && dialog && !dialog.open) {
       friends.open = false;
       dialog.showModal();
+      loadTop();
     }
   });
 
@@ -53,7 +79,10 @@
     }
   }
 
-  const what = p => (p.solved ? t('solved', { n: p.tries }) : p.tries ? t('playing', { n: p.tries }) : t('idle'));
+  const what = p => (p.solved ? t('solved', { n: p.tries })
+    : !p.tries ? t('idle')
+    : week ? `${t('playing', { n: p.tries })} · ${t('weekProgress', { n: p.progress })}`
+    : t('playing', { n: p.tries }));
 </script>
 
 <dialog id="friends" class="friendsdlg" bind:this={dialog}>
@@ -83,9 +112,16 @@
         </ul>
       {/if}
 
+      {#if friends.week}
+        <div class="seg" role="group">
+          <button type="button" aria-pressed={tab === 'day'} onclick={() => (tab = 'day')}>{t('tabDay')}</button>
+          <button type="button" aria-pressed={tab === 'week'} onclick={() => (tab = 'week')}>{t('tabWeek')}</button>
+        </div>
+      {/if}
+
       {#key friends.rev}
       <ol class="ranks" id="friendRanks">
-        {#each friends.rows as p, i (p.pub)}
+        {#each rows as p, i (p.pub)}
           {@const isMe = p.pub === friends.myPub}
           <li class="rank has-x" class:solved={p.solved} class:me={isMe} class:flash={friends.changed.has(p.pub)}>
             <span class="pos">{p.solved ? i + 1 : '–'}</span>
@@ -96,9 +132,25 @@
             {/if}
           </li>
         {/each}
-        {#if friends.rows.length < 2}<li class="empty">{t('noFriends')}</li>{/if}
+        {#if rows.length < 2}<li class="empty">{t('noFriends')}</li>{/if}
       </ol>
       {/key}
+
+      {#if board}
+        <h3 class="subtitle">{t('topTitle')} · {t(tab === 'week' ? 'tabWeek' : 'tabDay').toLowerCase()}</h3>
+        <ol class="ranks" id="topRanks">
+          {#each board.top as r, i (i)}
+            <li class="rank solved" class:me={r.me}>
+              <span class="pos">{i + 1}</span>
+              <span class="who">{r.name || t('anon')}{#if r.me}<small>{t('you')}</small>{/if}</span>
+              <span class="what">{t('solved', { n: r.tries })}{#if r.pad}<span class="tag">{t('padMark')}</span>{/if}</span>
+            </li>
+          {/each}
+          {#if !board.top.length}<li class="empty">{t('topEmpty')}</li>{/if}
+        </ol>
+        {#if board.pos > TOP_N}<p class="note topme">{t('topYou', { p: board.pos, n: board.total })}</p>
+        {:else if !board.pos && board.total}<p class="note topme">{t('topNotYet', { n: board.total })}</p>{/if}
+      {/if}
 
       {#if friends.outgoing.length}
         <h3 class="subtitle">{t('pendingTitle')}</h3>
@@ -116,6 +168,11 @@
         <button class="btn gold" id="friendLinkBtn" onclick={shareLink}>{linkLabel ?? t('myLink')}</button>
         <button class="linkbtn" id="renameBtn" onclick={rename}>{t('rename')}</button>
       </div>
+      <form class="nameform addform" onsubmit={addPasted}>
+        <input id="pasteInput" bind:value={pasted} autocomplete="off" enterkeyhint="send" placeholder={t('pastePh')} aria-label={t('pastePh')} />
+        <button class="btn" disabled={!pasted.trim()}>{t('pasteAdd')}</button>
+      </form>
+      <p class="note pastehint">{t('pasteHint')}</p>
     </div>
   {/if}
   <form method="dialog"><button class="btn wide">{t('close')}</button></form>

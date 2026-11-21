@@ -26,6 +26,7 @@
       <li><b>Denní výsledky</b> (počet pokusů, vyřešeno, použití poznámkového bloku, čas): 3 dny. Slouží pro přátele a pro pořadí mezi hráči.</li>
       <li><b>Týdenní pokusy</b>: 3 týdny.</li>
       <li><b>Přátelé a žádosti o přátelství</b>: dokud je nezrušíte.</li>
+      <li><b>Veřejný žebříček</b>: kdo otevře denní nebo týdenní trezor mezi prvními deseti, toho přezdívku (nebo „anonym“) a počet pokusů uvidí všichni hráči. Nic dalšího se v něm neukazuje.</li>
       <li><b>Adresa pro připomenutí</b> od služby push vašeho prohlížeče, jen pokud připomenutí zapnete: dokud je nevypnete.</li>
       <li><b>Přenos profilu</b>: kopie profilu včetně ID hráče, nejdéle 10 minut nebo do použití kódu. Pro ochranu před zneužitím se po dobu jedné minuty v paměti počítají pokusy podle IP adresy.</li>
     </ul>
@@ -56,6 +57,7 @@
       <li><b>Daily results</b> (number of tries, solved, notepad use, time): 3 days. Used for friends and for the ranking among players.</li>
       <li><b>Weekly tries</b>: 3 weeks.</li>
       <li><b>Friends and friend requests</b>: until you remove them.</li>
+      <li><b>Public leaderboard</b>: if you are among the ten best to open the daily or weekly safe, every player sees your nickname (or "anonymous") and number of tries. Nothing else is shown there.</li>
       <li><b>A reminder address</b> from your browser's push service, only if you turn reminders on: until you turn them off.</li>
       <li><b>Profile transfer</b>: a copy of your profile including the player id, for at most 10 minutes or until the code is used. To prevent abuse, attempts are counted in memory per IP address for one minute.</li>
     </ul>

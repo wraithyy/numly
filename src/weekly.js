@@ -2,6 +2,7 @@
 // Runs inside the Social Durable Object, so checking a limit and recording a try is one atomic step.
 import { compareWeek, gameWeek, isGuess, isoWeek, judge, makeWeek, previousWeek, publicSpec, readyTypes, weekDayIndex } from '../shared/week.js';
 import { gameDay, shiftDay } from '../shared/logic.js';
+import { topOf } from '../shared/friends.js';
 
 const KEEP_WEEKS = 3;
 const enc = new TextEncoder();
@@ -149,6 +150,22 @@ export class Weekly {
       .map(r => ({ ...r, solved: Boolean(r.solved), pad: Boolean(r.pad) }))
       .sort(compareWeek(spec));
     return { week, mods: spec.mods, rows };
+  }
+
+  /** Everyone who opened this week's safe, in board order (see Social.top). */
+  top(pub, week = gameWeek()) {
+    const meta = this.db.q(`SELECT spec FROM week_meta WHERE week = ?`, week)[0];
+    if (!meta) return null;
+    const rows = this.db
+      .q(
+        `SELECT t.pub, COALESCE(p.name, '') AS name, COUNT(t.n) AS tries, 1 AS solved, MIN(t.at) AS firstAt,
+                MAX(CASE WHEN t.solved = 1 THEN t.at END) AS solvedAt, COALESCE(MAX(t.pad), 0) AS pad
+         FROM week_tries t LEFT JOIN players p ON p.pub = t.pub
+         WHERE t.week = ? GROUP BY t.pub HAVING MAX(t.solved) = 1`,
+        week,
+      )
+      .sort(compareWeek(JSON.parse(meta.spec)));
+    return { week, ...topOf(rows, pub) };
   }
 
   cleanup(today = gameDay()) {

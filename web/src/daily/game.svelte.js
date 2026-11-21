@@ -1,6 +1,6 @@
 // Daily game state and actions. Components render this state; the timing of the reveal
 // (tumbler clicks, LEDs, the door) is driven from here.
-import { LEN, archiveDays, consistentCodes, dayNumber, digitCounts, gameDay, nextStats, tierOf } from '../../../shared/logic.js';
+import { LEN, archiveDays, consistentCodes, dayNumber, digitCounts, gameDay, nextStats, tierOf, upgradeStats } from '../../../shared/logic.js';
 import { load, store } from '../lib/storage.js';
 import { restartAnimation, vibrate } from '../lib/dom.js';
 import { payoff, winSequence } from '../lib/reveal.js';
@@ -19,11 +19,32 @@ const PAD_USED_KEY = `numly-pad-used-${day}`;
 const PAD_ON_KEY = `numly-pad-on-${day}`; // per game: a new day starts with the notepad off
 const saved = load(GAME_KEY, { guesses: [], hits: {} });
 
+/** Solved games still on this device, to rebuild stats saved before reward tiers existed. */
+function savedGames() {
+  try {
+    return Object.keys(localStorage).flatMap(key => {
+      const d = /^numly2-(\d{4}-\d{2}-\d{2})$/.exec(key)?.[1];
+      const { guesses = [], hits = {} } = d ? load(key, {}) : {};
+      return guesses.length && hits[guesses.at(-1)] === LEN ? [{ tries: guesses.length, pad: load(`numly-pad-used-${d}`, false) }] : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
+function loadStats() {
+  const stats = load('numly-stats', { won: 0, streak: 0, best: 0, last: null, hist: {} });
+  if (stats.tiers) return stats;
+  const next = upgradeStats(stats, savedGames());
+  store('numly-stats', next);
+  return next;
+}
+
 export const game = $state({
   guesses: saved.guesses,
   hits: saved.hits,
   rank: saved.rank ?? null, // { beaten, peers } from the server when the safe opened
-  stats: load('numly-stats', { won: 0, streak: 0, best: 0, last: null, hist: {} }),
+  stats: loadStats(),
   padOn: load(PAD_ON_KEY, false),
   padUsed: load(PAD_USED_KEY, false),
   digits: Array(LEN).fill(''),
@@ -225,7 +246,7 @@ function endTurn(message) {
 
 async function win(code) {
   if (!archived) {
-    game.stats = nextStats(game.stats, today, game.guesses.length);
+    game.stats = nextStats(game.stats, today, game.guesses.length, game.padUsed);
     store('numly-stats', game.stats);
   }
   game.newest = true;

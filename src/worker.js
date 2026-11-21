@@ -1,7 +1,7 @@
 // Numly API. The daily code is derived from a server-only secret, so it never ships to the browser;
 // clients only ever learn how many digits of a guess are in the right place.
 import { LEN, archiveDays, scoreOf, gameDay } from '../shared/logic.js';
-import { cleanName, isPlayer, publicId } from '../shared/friends.js';
+import { cleanName, isPlayer, isPub, publicId } from '../shared/friends.js';
 import { publicKeyOf } from './push.js';
 import { normalizeCode } from '../shared/transfer.js';
 
@@ -86,6 +86,20 @@ async function handleWeek(req, env) {
   return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
 
+// Public leaderboards for today and this week, with the asking player's own position.
+async function handleTop(req, env) {
+  if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+  let pub;
+  try {
+    ({ pub } = await req.json());
+  } catch {
+    return json({ error: 'invalid json' }, 400);
+  }
+  if (!isPub(pub)) return json({ error: 'invalid player' }, 400);
+  const res = await social(env).fetch('https://social/top', { method: 'POST', body: JSON.stringify({ pub }) });
+  return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
+
 // Moving a profile to another device: { action: 'create', player, data } or { action: 'claim', code }.
 async function handleTransfer(req, env) {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -140,6 +154,7 @@ export default {
     if (pathname === '/api/week') return handleWeek(req, env);
     if (pathname === '/api/push') return handlePush(req, env);
     if (pathname === '/api/transfer') return handleTransfer(req, env);
+    if (pathname === '/api/top') return handleTop(req, env);
     return env.ASSETS.fetch(req);
   },
   // Cron, late on Sunday UTC: the Durable Object sends Monday's reminder once the game timezone is there.

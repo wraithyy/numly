@@ -121,3 +121,15 @@ test('results played before becoming friends show up once the request is accepte
   const rows = s.state(A, DAY).rows;
   assert.deepEqual(rows.map(r => [r.pub, r.tries, r.solved]), [[B, 1, true], [A, 1, false]]);
 });
+
+test('the daily top lists the best solvers of the day and the asking player\'s place', () => {
+  const s = setup();
+  for (const [pub, tries, at] of [[A, 3, 30], [B, 2, 20], [C, 3, 10]]) {
+    for (let i = 1; i < tries; i++) s.recordGuess({ pub, hits: 1, at }, DAY);
+    s.recordGuess({ pub, hits: 5, at }, DAY);
+  }
+  s.recordGuess({ pub: 'dddddddddddddddd', hits: 2, at: 5 }, DAY);
+  const { day } = s.top(A, DAY);
+  assert.deepEqual(day.top.map(r => [r.name, r.tries, r.me]), [['Bob', 2, false], ['Cy', 3, false], ['Ann', 3, true]]);
+  assert.deepEqual([day.total, day.pos, s.top('dddddddddddddddd', DAY).day.pos], [3, 3, null]);
+});

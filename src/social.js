@@ -1,7 +1,7 @@
 // The social graph and daily results in one SQLite-backed Durable Object.
 // Friendships are mutual: opening someone's link sends a request they accept or decline,
 // and only friends see each other's results. Tries are counted from real guesses on the server.
-import { MAX_FRIENDS, cleanName, compareRows, isPlayer, isPub, publicId } from '../shared/friends.js';
+import { MAX_FRIENDS, cleanName, compareRows, isPlayer, isPub, publicId, topOf } from '../shared/friends.js';
 import { gameDay, shiftDay } from '../shared/logic.js';
 import { WEEK_MIGRATIONS, WEEK_SCHEMA, Weekly } from './weekly.js';
 import { gameWeek } from '../shared/week.js';
@@ -170,6 +170,19 @@ export class Social {
     return { type: 'state', rows, incoming, outgoing, week: this.weekly.board(pub) };
   }
 
+  /**
+   * Everyone who opened today's safe, best first, plus the weekly equivalent.
+   * ponytail: sorts every solver on each request; precompute per day if solvers reach the tens of thousands.
+   */
+  top(pub, day = gameDay()) {
+    const rows = this.q(
+      `SELECT r.pub, COALESCE(p.name, '') AS name, r.tries, 1 AS solved, r.pad, r.solved_at AS solvedAt
+       FROM results r LEFT JOIN players p ON p.pub = r.pub WHERE r.day = ? AND r.solved = 1`,
+      day,
+    ).sort(compareRows);
+    return { day: topOf(rows, pub), week: this.weekly.top(pub) };
+  }
+
   // ------------------------------------------------------------ transport
 
   notify(pubs) {
@@ -320,6 +333,7 @@ export class Social {
     if (pathname === '/transfer' && req.method === 'POST') return this.transferRequest(req);
     if (pathname === '/week' && req.method === 'POST') return this.weekRequest(req);
     if (pathname === '/push' && req.method === 'POST') return this.pushRequest(req);
+    if (pathname === '/top' && req.method === 'POST') return Response.json(this.top((await req.json()).pub));
     if (pathname === '/push-week' && req.method === 'POST') return Response.json({ sent: await this.pushWeek() });
     // Internal: a guess scored by the Worker.
     if (pathname === '/guess' && req.method === 'POST') {
