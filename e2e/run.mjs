@@ -2,6 +2,7 @@
 // Pick scenarios by name: `npm run e2e -- heist friends`.
 import { cleanup, failed, startServer } from './lib.mjs';
 import { archive, daily, friends, friendsLate, transfer } from './daily.mjs';
+import { practice } from './practice.mjs';
 import { big, cipher, grid, heist, reminders } from './week.mjs';
 
 const SCENARIOS = [
@@ -15,6 +16,7 @@ const SCENARIOS = [
   ['grid', grid, { type: 'grid', mods: [] }],
   ['heist', heist, { type: 'heist', mods: ['sum'] }],
   ['reminders', reminders, null],
+  ['practice', practice, null],
 ];
 
 const only = process.argv.slice(2);

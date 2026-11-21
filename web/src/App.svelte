@@ -3,6 +3,7 @@
   import WeekPage from './week/WeekPage.svelte';
   import TransferDialog from './TransferDialog.svelte';
   import Privacy from './Privacy.svelte';
+  import Practice from './Practice.svelte';
   import { ui } from './lib/app.svelte.js';
 
   $effect(() => {
@@ -10,9 +11,11 @@
   });
 </script>
 
-<!-- Two pages, plain links between them; the Worker serves index.html for /week. -->
+<!-- Plain pages, plain links between them; the Worker serves index.html for /week. -->
 {#if location.pathname === '/week'}
   <WeekPage />
+{:else if location.pathname === '/practice'}
+  <Practice />
 {:else if location.pathname === '/privacy'}
   <Privacy />
 {:else}

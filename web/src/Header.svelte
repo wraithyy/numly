@@ -46,10 +46,12 @@
     {/if}
   </div>
   <div class="tools">
+    {#if onFriends}
     <button class="icon" id="friendsBtn" aria-label={t('friendsTitle')} title={t('friendsTitle')} onclick={onFriends}>
       <svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a7 7 0 0 1 14 0v1M16 3.5a4 4 0 0 1 0 7M22 21v-1a7 7 0 0 0-4-6.3" /></svg>
       {#if friends.incoming.length}<span class="badge" id="friendsBadge">{friends.incoming.length}</span>{/if}
     </button>
+    {/if}
     <a class="icon" id="navBtn" href={nav.href} aria-label={nav.label} title={nav.label}>
       {#if nav.href === '/week'}
         <svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" /></svg>
