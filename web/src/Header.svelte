@@ -60,6 +60,11 @@
       {/if}
       {#if nav.dot}<span class="dot"></span>{/if}
     </a>
+    {#if location.pathname !== '/practice'}
+    <a class="icon" id="practiceBtn" href="/practice" aria-label={t('prMeta')} title={t('prMeta')}>
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11.5v1" /></svg>
+    </a>
+    {/if}
     {#if onHelp}
     <button class="icon" id="helpBtn" aria-label={t('help')} title={t('help')} onclick={onHelp}>
       <svg viewBox="0 0 24 24"><path d="M9.2 9a3 3 0 1 1 4.3 2.7c-.9.4-1.5 1.2-1.5 2.2v.6M12 18h.01" /></svg>

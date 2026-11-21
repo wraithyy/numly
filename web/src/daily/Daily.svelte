@@ -60,11 +60,9 @@
   />
   <Vault onStats={() => stats.show()} />
   <p id="msg" role="status">{game.msg}</p>
-  {#if won()}<p class="newbie"><a href="/practice">{ui.t('prLink')}</a></p>{/if}
   {#if game.guesses.length && !won()}<div class="logbar"><HideCode /></div>{/if}
   <Log />
   <Notepad />
-  {#if !won()}<p class="newbie"><a href="/practice">{ui.t('prLink')}</a></p>{/if}
 </main>
 
 <HelpDialog bind:this={help} />
