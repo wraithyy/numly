@@ -19,6 +19,7 @@ export function msUntilNextDay(now = Date.now()) {
  * browser can show it before the first guess. Each rule rules out at most ~40% of codes, worth half a
  * try at most, so the day feels different without getting much easier.
  */
+// Same as GOALS below: changing this list reshuffles every published day.
 export const RULES = {
   nozero: c => !c.includes('0'),
   pair: c => new Set(c).size < c.length,
@@ -51,6 +52,8 @@ const changed = (a, b) => [...a].filter((d, i) => d !== b[i]).length;
 const steps = g => g.guesses.slice(1).map((x, i) => changed(x, g.guesses[i]));
 const minutes = g => (g.start != null && g.end != null ? (g.end - g.start) / 60e3 : Infinity);
 const hourAt = ms => (ms == null ? null : Number(new Date(ms).toLocaleString('en-GB', { timeZone: GAME_TZ, hour: '2-digit', hour12: false })) % 24);
+// Do not edit, reorder or append in place: every day's draw (and gem colour) depends on this list, so a
+// change reshuffles days players already saw. A new list must start from a future date (see the schedule test).
 export const GOALS = {
   tries7: g => g.guesses.length <= 7,
   tries5: g => g.guesses.length <= 5,

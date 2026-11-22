@@ -136,3 +136,14 @@ test('every rule and badge has a text in every language', async () => {
   for (const [lang, strings] of Object.entries(DAY_I18N)) for (const k of keys) assert.ok(strings[k], `${lang} ${k}`);
   assert.equal(Object.keys(DAY_I18N).length, 9);
 });
+
+// Players see these days live: changing RULES, GOALS (even appending) or the draw reshuffles them.
+// If this fails on purpose, start the new list from a future date instead of rewriting the past.
+test('the published schedule of rules and jewels stays put', async () => {
+  const { ruleOf, goalOf, RULES_FROM, shiftDay } = await import('../shared/logic.js');
+  const days = Array.from({ length: 30 }, (_, i) => shiftDay(RULES_FROM, i));
+  assert.equal(
+    days.map(d => `${ruleOf(d) ?? '-'}:${goalOf(d)}`).join(' '),
+    'nozero:mono -:tries5 -:calm -:distinct nozero:nopad -:climb -:bold ends:odds pair:bold -:early -:seven nozero:distinct -:evens -:fast pair:rising -:onequiet -:nopad -:tries5 -:mono ends:calm -:fast nozero:nopad nozero:seven ends:palin -:distinct -:mono nozero:evens ends:onequiet -:calm ends:palin',
+  );
+});

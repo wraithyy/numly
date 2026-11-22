@@ -284,15 +284,24 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation-na
 }
 .nameform input:focus { outline: none; border-color: var(--brass); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 25%, transparent); }
 
-.ranks { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+/* One grid for the whole list, rows as subgrids: position, name, result and marks line up from row to row. */
+.ranks { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px 10px; grid-template-columns: 2em minmax(0, 1fr) auto auto; }
+.ranks:has(> .has-x) { grid-template-columns: 2em minmax(0, 1fr) auto auto 24px; }
+.ranks > * { grid-column: 1 / -1; }
 .rank {
-  display: grid; grid-template-columns: 2em 1fr auto; align-items: center; gap: 10px;
+  display: grid; grid-template-columns: subgrid; align-items: center;
   padding: 9px 12px; border-radius: 10px; background: var(--plate); border: 1px solid var(--line); font-size: 13px;
 }
 .rank .pos { font: 900 18px/1 var(--display); color: var(--muted); text-align: center; }
 .rank .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .rank .who small { margin-left: 6px; font-weight: 500; color: var(--amber-ink); font-size: 11px; }
-.rank .what { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.rank .what { font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.rank .marks { display: flex; align-items: center; gap: 6px; }
+.rank .marks .tag, .rank .marks .gem { margin-left: 0; }
+/* Day lists keep a fixed slot for the gem, so it and the notepad tag sit in the same place on every row. */
+.ranks.jewels .marks { display: grid; grid-template-columns: 1.3em auto; gap: 6px; }
+.ranks.jewels .marks .gem { grid-area: 1 / 1; }
+.ranks.jewels .marks .tag { grid-area: 1 / 2; }
 .rank .tag {
   margin-left: 6px; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
   color: var(--amber-ink); background: color-mix(in srgb, var(--amber) 16%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
@@ -330,7 +339,6 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation-na
 .archive em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--muted); }
 .archive .solved em { color: var(--brass-hi); }
 .archive .current a { border-color: var(--brass); }
-.rank.has-x { grid-template-columns: 2em 1fr auto 24px; }
 .rank .x {
   width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none;
   color: var(--muted); font-size: 16px; line-height: 1; opacity: .6;

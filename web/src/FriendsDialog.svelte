@@ -128,13 +128,14 @@
       {/if}
 
       {#key friends.rev}
-      <ol class="ranks" id="friendRanks">
+      <ol class="ranks" class:jewels={!week} id="friendRanks">
         {#each rows as p, i (p.pub)}
           {@const isMe = p.pub === friends.myPub}
           <li class="rank has-x" class:solved={p.solved} class:me={isMe} class:flash={friends.changed.has(p.pub)}>
             <span class="pos">{p.solved ? i + 1 : '–'}</span>
             <span class="who">{p.name || '?'}{#if isMe}<small>{t('you')}</small>{/if}</span>
-            <span class="what">{what(p)}{#if p.pad}<span class="tag">{t('padMark')}</span>{/if}{#if !week && p.jewel}{@render jewel()}{/if}</span>
+            <span class="what">{what(p)}</span>
+            <span class="marks">{#if p.pad}<span class="tag">{t('padMark')}</span>{/if}{#if !week && p.jewel}{@render jewel()}{/if}</span>
             {#if isMe}<span></span>{:else}
               <button type="button" class="x" aria-label={t('remove', { name: p.name })} onclick={() => unfriend(p.pub)}>×</button>
             {/if}
@@ -146,12 +147,13 @@
 
       {#if board}
         <h3 class="subtitle">{t('topTitle')} · {t(tab === 'week' ? 'tabWeek' : 'tabDay').toLowerCase()}</h3>
-        <ol class="ranks" id="topRanks">
+        <ol class="ranks" class:jewels={tab !== 'week'} id="topRanks">
           {#each board.top as r, i (i)}
             <li class="rank solved" class:me={r.me}>
               <span class="pos">{i + 1}</span>
               <span class="who">{r.name || t('anon')}{#if r.me}<small>{t('you')}</small>{/if}</span>
-              <span class="what">{t('solved', { n: r.tries })}{timeText(r.time)}{#if r.pad}<span class="tag">{t('padMark')}</span>{/if}{#if tab !== 'week' && r.jewel}{@render jewel()}{/if}</span>
+              <span class="what">{t('solved', { n: r.tries })}{timeText(r.time)}</span>
+              <span class="marks">{#if r.pad}<span class="tag">{t('padMark')}</span>{/if}{#if tab !== 'week' && r.jewel}{@render jewel()}{/if}</span>
             </li>
           {/each}
           {#if !board.top.length}<li class="empty">{t('topEmpty')}</li>{/if}
