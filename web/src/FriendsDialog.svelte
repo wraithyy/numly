@@ -81,7 +81,7 @@
   }
 
   const timeText = ms => (ms == null ? '' : ` · ${clockText(ms, t('weekDays'))}`);
-  const what = p => (p.solved ? t('solved', { n: p.tries }) + (week?.mods.includes('timer') ? timeText(solveTime(p)) : '')
+  const what = p => (p.solved ? t('solved', { n: p.tries }) + (week && week.mods.includes('timer') ? timeText(solveTime(p)) : '')
     : !p.tries ? t('idle')
     : week ? `${t('playing', { n: p.tries })} · ${t('weekProgress', { n: p.progress })}`
     : t('playing', { n: p.tries }));

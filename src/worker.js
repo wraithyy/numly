@@ -1,6 +1,6 @@
 // Numly API. The daily code is derived from a server-only secret, so it never ships to the browser;
 // clients only ever learn how many digits of a guess are in the right place.
-import { LEN, archiveDays, scoreOf, gameDay } from '../shared/logic.js';
+import { LEN, RULES, archiveDays, ruleOf, scoreOf, gameDay } from '../shared/logic.js';
 import { cleanName, isPlayer, isPub, publicId } from '../shared/friends.js';
 import { publicKeyOf } from './push.js';
 import { normalizeCode } from '../shared/transfer.js';
@@ -9,11 +9,18 @@ export { Social } from './social.js';
 
 const enc = new TextEncoder();
 
-/** Daily code = HMAC-SHA256(secret, date), reduced to LEN digits. Same for everyone, unguessable without the secret. */
+/**
+ * Daily code = HMAC-SHA256(secret, date), reduced to LEN digits. Same for everyone, unguessable without the secret.
+ * On a day with a rule, `date:1`, `date:2`, ... are tried until the code obeys it; days without one keep the plain draw.
+ */
 export async function codeFor(day, secret) {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const mac = new DataView(await crypto.subtle.sign('HMAC', key, enc.encode(day)));
-  return String(mac.getUint32(0) % 10 ** LEN).padStart(LEN, '0');
+  const ok = RULES[ruleOf(day)] ?? (() => true);
+  for (let n = 0; ; n++) {
+    const mac = new DataView(await crypto.subtle.sign('HMAC', key, enc.encode(n ? `${day}:${n}` : day)));
+    const code = String(mac.getUint32(0) % 10 ** LEN).padStart(LEN, '0');
+    if (ok(code)) return code; // every rule accepts over half of all codes, so this ends after a couple of rounds
+  }
 }
 
 const json = (body, status = 200) =>

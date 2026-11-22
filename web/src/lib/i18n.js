@@ -1,6 +1,7 @@
 import { WEEK_I18N } from './i18n-week.js';
 import { PRACTICE_I18N } from './i18n-practice.js';
 import { MOVE_I18N } from './i18n-move.js';
+import { DAY_I18N } from './i18n-day.js';
 
 // UI strings. {x} placeholders are filled by t(key, vars); `codes` is keyed by Intl.PluralRules categories.
 export const I18N = {
@@ -708,7 +709,7 @@ export const I18N = {
   },
 };
 
-for (const lang of Object.keys(I18N)) Object.assign(I18N[lang], WEEK_I18N[lang], PRACTICE_I18N[lang], MOVE_I18N[lang]);
+for (const lang of Object.keys(I18N)) Object.assign(I18N[lang], WEEK_I18N[lang], PRACTICE_I18N[lang], MOVE_I18N[lang], DAY_I18N[lang]);
 
 export const LANGS = Object.keys(I18N);
 

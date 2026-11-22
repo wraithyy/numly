@@ -14,6 +14,84 @@ export function msUntilNextDay(now = Date.now()) {
   return new Date(wall.getFullYear(), wall.getMonth(), wall.getDate() + 1) - wall;
 }
 
+/**
+ * Some days the code obeys one public rule. It is picked from the date alone (not the secret), so the
+ * browser can show it before the first guess. Each rule rules out at most ~40% of codes, worth half a
+ * try at most, so the day feels different without getting much easier.
+ */
+export const RULES = {
+  nozero: c => !c.includes('0'),
+  pair: c => new Set(c).size < c.length,
+  ends: c => c[0] !== c.at(-1),
+};
+const RULE_NAMES = Object.keys(RULES);
+/** Days before this keep their original codes. */
+export const RULES_FROM = '2026-11-23';
+
+// murmur3 finalizer: consecutive day numbers land far apart, so the schedule shows no pattern.
+function mix(n) {
+  let h = n;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** The rule for `day` or null; a bit over two days a week have one. */
+export const ruleOf = day => (day < RULES_FROM ? null : RULE_NAMES[mix(dayNumber(day)) % 8] ?? null);
+
+/**
+ * An optional jewel (the UI name) for solving the day a certain way. One per day, the same for everyone; it never
+ * changes the tier or the streak. `g` = { guesses, hits, pad, start, end } with ms timestamps of the
+ * first guess and the solve. Rules about every guess skip the winning one: it has to be the code.
+ */
+const hitsOf = g => g.guesses.map(x => g.hits[x] ?? 0);
+const before = g => g.guesses.slice(0, -1);
+const first = g => g.guesses[0] ?? '';
+const changed = (a, b) => [...a].filter((d, i) => d !== b[i]).length;
+const steps = g => g.guesses.slice(1).map((x, i) => changed(x, g.guesses[i]));
+const minutes = g => (g.start != null && g.end != null ? (g.end - g.start) / 60e3 : Infinity);
+const hourAt = ms => (ms == null ? null : Number(new Date(ms).toLocaleString('en-GB', { timeZone: GAME_TZ, hour: '2-digit', hour12: false })) % 24);
+export const GOALS = {
+  tries7: g => g.guesses.length <= 7,
+  tries5: g => g.guesses.length <= 5,
+  six: g => g.guesses.length === 6,
+  fast: g => minutes(g) <= 3,
+  calm: g => minutes(g) <= 10,
+  early: g => hourAt(g.end) != null && hourAt(g.end) < 9,
+  owl: g => hourAt(g.end) >= 22,
+  nopad: g => !g.pad,
+  onequiet: g => hitsOf(g).filter(h => h === 0).length <= 1,
+  climb: g => hitsOf(g).every((h, i, a) => !i || h >= a[i - 1]),
+  records: g => hitsOf(g).filter((h, i, a) => h > Math.max(0, ...a.slice(0, i))).length >= 3,
+  careful: g => steps(g).every(n => n <= 2),
+  bold: g => steps(g).every(n => n >= 3),
+  distinct: g => before(g).every(x => new Set(x).size === x.length),
+  heads: g => new Set(before(g).map(x => x[0])).size === before(g).length,
+  nozero: g => before(g).every(x => !x.includes('0')),
+  seven: g => before(g).every(x => x.includes('7')),
+  evens: g => /^[02468]+$/.test(first(g)),
+  odds: g => /^[13579]+$/.test(first(g)),
+  mono: g => /^(\d)\1+$/.test(first(g)),
+  palin: g => first(g) !== '' && first(g) === [...first(g)].reverse().join(''),
+  rising: g => /^\d+$/.test(first(g)) && [...first(g)].every((d, i, a) => !i || d > a[i - 1]),
+  sum20: g => first(g) !== '' && [...first(g)].reduce((t, d) => t + Number(d), 0) === 20,
+};
+// A badge the day's rule makes free is not drawn that day.
+const GOAL_SKIP = { nozero: ['nozero'] };
+const GOAL_NAMES = Object.keys(GOALS);
+/** Never the same badge two days running: each day draws from the ones yesterday did not use. */
+export function goalOf(day) {
+  if (day < RULES_FROM) return null;
+  let goal = null;
+  // ponytail: walks from RULES_FROM, a few hundred steps per call; cache if it ever shows in a profile
+  for (let n = dayNumber(RULES_FROM); n <= dayNumber(day); n++) {
+    const skip = GOAL_SKIP[ruleOf(shiftDay(FIRST_DAY, n - 1))] ?? [];
+    const pool = GOAL_NAMES.filter(g => g !== goal && !skip.includes(g));
+    goal = pool[mix(n + 0x9e3779b9) % pool.length];
+  }
+  return goal;
+}
+
 /** Number of digits that match the code exactly by position. */
 export const scoreOf = (guess, code) => [...guess].filter((d, i) => d === code[i]).length;
 

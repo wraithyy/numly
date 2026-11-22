@@ -3,7 +3,7 @@
   import { mask, ui } from '../lib/app.svelte.js';
   import HideCode from '../HideCode.svelte';
   import Wheel from '../Wheel.svelte';
-  import { game, refs, dayNo, archived, pad, won, stepDigit, fillFrom, submit } from './game.svelte.js';
+  import { game, refs, dayNo, archived, pad, won, stepDigit, fillFrom, submit, goal, goalMet, gemHue } from './game.svelte.js';
 
   let { onStats } = $props();
   const t = $derived(ui.t);
@@ -74,7 +74,7 @@
   async function share() {
     const score = g => game.hits[g] ?? 0;
     const rows = game.guesses.map(g => '\u{1F7E8}'.repeat(score(g)) + '⬛'.repeat(LEN - score(g))).join('\n');
-    const head = [`Numly #${Number(dayNo)}`, t('tries', { n: game.guesses.length }), game.padUsed && `\u{1F4DD} ${t('withPad')}`].filter(Boolean).join(' · ');
+    const head = [`Numly #${Number(dayNo)}`, t('tries', { n: game.guesses.length }), game.padUsed && `\u{1F4DD} ${t('withPad')}`, goalMet() && `\u2605 ${t(`goal_${goal}`)}`].filter(Boolean).join(' · ');
     const text = `${head}\n${rows}`;
     try {
       await navigator.clipboard.writeText(text);
@@ -97,6 +97,7 @@
         <p>{shareFailed ? t('copyFail') : `${t('tries', { n: game.guesses.length })} · ${t('safeNo', { d: dayNo })}`}</p>
         {#if game.rank?.beaten}<p class="rank-line">{t('rankBeaten', { p: game.rank.beaten, n: game.rank.peers })}</p>{/if}
         {#if game.padUsed}<p class="padbadge">{t('withPad')}</p>{/if}
+        {#if goal}<p class="goalbadge" class:got={goalMet()} style:--gem-hue={gemHue}>{t('goalDay', { g: t(`goal_${goal}`) })}</p>{/if}
         {#if !archived}<p class="next"><span>{t('next')}</span> <b>{countdown}</b></p>{/if}
         <div class="actions">
           <button class="btn gold" onclick={share}>{shareLabel ?? t('share')}</button>

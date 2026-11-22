@@ -1,6 +1,6 @@
 // Daily game state and actions. Components render this state; the timing of the reveal
 // (tumbler clicks, LEDs, the door) is driven from here.
-import { LEN, archiveDays, consistentCodes, dayNumber, digitCounts, gameDay, nextStats, tierOf, upgradeStats } from '../../../shared/logic.js';
+import { GOALS, LEN, RULES, archiveDays, consistentCodes, goalOf, ruleOf, dayNumber, digitCounts, gameDay, nextStats, tierOf, upgradeStats } from '../../../shared/logic.js';
 import { load, store } from '../lib/storage.js';
 import { restartAnimation, vibrate } from '../lib/dom.js';
 import { payoff, winSequence } from '../lib/reveal.js';
@@ -12,6 +12,12 @@ const asked = new URLSearchParams(location.search).get('day');
 export const archived = archiveDays(today).includes(asked);
 export const day = archived ? asked : today;
 export const dayNo = String(dayNumber(day)).padStart(3, '0');
+/** Public twists of the day (shared/logic.js): a rule the code obeys and an optional badge. */
+export const rule = ruleOf(day);
+export const goal = goalOf(day);
+/** Each badge has its own gem colour: a hue turn of the pink gem drawn in app.css. */
+export const gemHue = goal ? `${(Object.keys(GOALS).indexOf(goal) * 137) % 360}deg` : null;
+const obeys = RULES[rule] ?? (() => true);
 
 // The code itself lives only on the server; we keep each guess and the hit count it returned.
 const GAME_KEY = `numly2-${day}`;
@@ -44,6 +50,8 @@ export const game = $state({
   guesses: saved.guesses,
   hits: saved.hits,
   rank: saved.rank ?? null, // { beaten, peers } from the server when the safe opened
+  start: saved.start ?? null, // ms of the first guess and of the solve, for the timed badge
+  end: saved.end ?? null,
   stats: loadStats(),
   padOn: load(PAD_ON_KEY, false),
   padUsed: load(PAD_USED_KEY, false),
@@ -67,10 +75,14 @@ export const refs = { cells: [], door: null, stamp: null, left: null, vault: nul
 export const score = guess => game.hits[guess] ?? 0;
 export const won = () => game.guesses.length > 0 && score(game.guesses.at(-1)) === LEN;
 
+/** Whether the solved game earned today's badge. Games saved before timing existed miss the timed ones. */
+export const goalMet = () =>
+  Boolean(goal && won() && GOALS[goal]({ guesses: game.guesses, hits: game.hits, pad: game.padUsed, start: game.start, end: game.end }));
+
 /** Codes still consistent with today's results, computed only while the notepad is on. */
 const padState = $derived.by(() => {
   if (!game.padOn) return null;
-  const left = consistentCodes(game.guesses.map(g => [g, score(g)]));
+  const left = consistentCodes(game.guesses.map(g => [g, score(g)])).filter(obeys);
   return { left: left.length, counts: digitCounts(left) };
 });
 export const pad = () => padState;
@@ -170,6 +182,10 @@ export async function submit() {
     (refs.cells.find((_, i) => !game.digits[i]) || refs.cells[0])?.focus();
     return;
   }
+  if (!obeys(guess)) {
+    shake(t(`rule_${rule}`)); // not sent: it could not be the code, so it must not cost a try
+    return;
+  }
 
   game.busy = true;
   game.msg = t('listen');
@@ -186,8 +202,9 @@ export async function submit() {
   const previousBest = Math.max(0, ...game.guesses.map(score));
   // Saved right away, but shown (history, notepad, loot) only once the tumblers have clicked.
   game.hits[guess] = hits;
-  if (hits === LEN) game.rank = rank;
-  store(GAME_KEY, { guesses: [...game.guesses, guess], hits: game.hits, rank: game.rank });
+  game.start ??= Date.now();
+  if (hits === LEN) [game.rank, game.end] = [rank, Date.now()];
+  store(GAME_KEY, { guesses: [...game.guesses, guess], hits: game.hits, rank: game.rank, start: game.start, end: game.end });
   const reveal = () => game.guesses.push(guess);
 
   game.wheel += 360 + hits * 72;
@@ -246,6 +263,7 @@ function endTurn(message) {
 
 async function win(code) {
   if (!archived) {
+    if (game.stats.last !== today && goalMet()) game.stats = { ...game.stats, badges: (game.stats.badges || 0) + 1 };
     game.stats = nextStats(game.stats, today, game.guesses.length, game.padUsed);
     store('numly-stats', game.stats);
   }

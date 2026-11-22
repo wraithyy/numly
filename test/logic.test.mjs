@@ -80,3 +80,59 @@ test('tierOf: fewer tries, richer safe; the automatic notepad always gets silver
   assert.deepEqual([1, 10, 11, 14, 15, 20, 21, 60].map(n => tierOf(n, false)), ['pink', 'pink', 'gold', 'gold', 'purple', 'purple', 'blue', 'blue']);
   assert.equal(tierOf(3, true), 'silver');
 });
+
+test('daily rules and goals come from the date alone and start at RULES_FROM', async () => {
+  const { ruleOf, goalOf, RULES, GOALS, RULES_FROM, shiftDay } = await import('../shared/logic.js');
+  assert.equal(ruleOf(shiftDay(RULES_FROM, -1)), null);
+  assert.equal(goalOf(shiftDay(RULES_FROM, -1)), null);
+  const year = Array.from({ length: 365 }, (_, i) => shiftDay(RULES_FROM, i));
+  const ruled = year.filter(ruleOf).length;
+  assert.ok(ruled > 100 && ruled < 180, `rule days ${ruled}`);
+  assert.deepEqual(new Set(year.map(ruleOf).filter(Boolean)), new Set(Object.keys(RULES)));
+  assert.deepEqual(new Set(year.map(goalOf)), new Set(Object.keys(GOALS)));
+  assert.equal(ruleOf('2026-12-14'), ruleOf('2026-12-14'));
+});
+
+test('rules accept and reject codes', async () => {
+  const { RULES } = await import('../shared/logic.js');
+  assert.ok(RULES.nozero('12345') && !RULES.nozero('10345'));
+  assert.ok(RULES.pair('12145') && !RULES.pair('12345'));
+  assert.ok(RULES.ends('12345') && !RULES.ends('12341'));
+});
+
+test('goals judge a finished game', async () => {
+  const { GOALS } = await import('../shared/logic.js');
+  const at = h => Date.parse(`2026-12-01T${String(h - 1).padStart(2, '0')}:00:00Z`); // Prague is UTC+1 in winter
+  const game = (guesses, hits, extra = {}) => ({ guesses, hits: Object.fromEntries(guesses.map((x, i) => [x, hits[i]])), pad: false, start: at(8), end: at(8) + 60e3, ...extra });
+  const good = game(['24680', '35791', '12345'], [1, 2, 5]);
+  for (const k of ['tries7', 'tries5', 'fast', 'calm', 'early', 'nopad', 'onequiet', 'climb', 'records', 'bold', 'distinct', 'heads', 'evens', 'sum20']) assert.ok(GOALS[k](good), k);
+  for (const k of ['six', 'owl', 'careful', 'nozero', 'seven', 'odds', 'mono', 'palin', 'rising']) assert.ok(!GOALS[k](good), k);
+
+  const other = game(['13579', '13571', '13771', '13777', '73777', '73770'], [0, 1, 2, 3, 0, 5], { pad: true, start: null, end: at(23) });
+  for (const k of ['six', 'owl', 'records', 'careful', 'nozero', 'seven', 'odds', 'rising']) assert.ok(GOALS[k](other), k);
+  for (const k of ['tries5', 'fast', 'calm', 'early', 'nopad', 'climb', 'bold', 'distinct', 'heads']) assert.ok(!GOALS[k](other), k);
+  assert.ok(!GOALS.onequiet(game(['11111', '22222', '12345'], [0, 0, 5])));
+  assert.ok(GOALS.seven(game(['17777', '72345', '12345'], [1, 3, 5])), 'the winning guess may lack a 7');
+  for (const [k, x] of [['mono', '44444'], ['palin', '12321'], ['sum20', '55505']]) assert.ok(GOALS[k](game([x, '12345'], [0, 5])), k);
+});
+
+test('a badge the rule makes free is never drawn that day', async () => {
+  const { goalOf, ruleOf, RULES_FROM, shiftDay } = await import('../shared/logic.js');
+  for (let i = 0; i < 400; i++) {
+    const d = shiftDay(RULES_FROM, i);
+    if (ruleOf(d) === 'nozero') assert.notEqual(goalOf(d), 'nozero', d);
+  }
+});
+
+test('the badge never repeats on the next day', async () => {
+  const { goalOf, RULES_FROM, shiftDay } = await import('../shared/logic.js');
+  for (let i = 1; i < 400; i++) assert.notEqual(goalOf(shiftDay(RULES_FROM, i)), goalOf(shiftDay(RULES_FROM, i - 1)));
+});
+
+test('every rule and badge has a text in every language', async () => {
+  const { RULES, GOALS } = await import('../shared/logic.js');
+  const { DAY_I18N } = await import('../web/src/lib/i18n-day.js');
+  const keys = [...Object.keys(RULES).map(k => `rule_${k}`), ...Object.keys(GOALS).map(k => `goal_${k}`), 'goalDay', 'badges', 'dayNote'];
+  for (const [lang, strings] of Object.entries(DAY_I18N)) for (const k of keys) assert.ok(strings[k], `${lang} ${k}`);
+  assert.equal(Object.keys(DAY_I18N).length, 9);
+});

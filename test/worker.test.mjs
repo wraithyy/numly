@@ -21,6 +21,14 @@ test('code is stable per day and differs across days and secrets', async () => {
   assert.notEqual(a, await codeFor('2026-11-18', 's2'));
 });
 
+test('a ruled day draws a code that obeys the rule; plain days keep the old draw', async () => {
+  const { ruleOf, RULES, RULES_FROM } = await import('../shared/logic.js');
+  for (let i = 0; i < 60; i++) {
+    const d = shiftDay(RULES_FROM, i), r = ruleOf(d);
+    if (r) assert.ok(RULES[r](await codeFor(d, 's1')), `${d} ${r}`);
+  }
+});
+
 test('scores hits by position and never returns the code', async () => {
   const code = await codeFor(today, env.SECRET);
   const res = await guess({ day: today, guess: code });

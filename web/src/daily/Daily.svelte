@@ -14,7 +14,7 @@
   import { gameWeek } from '../../../shared/week.js';
   import { weekDone } from '../week/week.svelte.js';
   import { startFriends, guessInfo, markPad } from '../lib/friends.svelte.js';
-  import { game, refs, today, dayNo, archived, won, fillFrom, submit, connectFriends } from './game.svelte.js';
+  import { game, refs, today, dayNo, archived, won, fillFrom, submit, connectFriends, rule, goal, gemHue } from './game.svelte.js';
 
   let help, stats, friendsDlg;
 
@@ -58,6 +58,12 @@
     onHelp={() => help.show()}
     onStats={() => stats.show()}
   />
+  {#if (rule || goal) && !won()}
+    <div class="daytwist">
+      {#if rule}<p class="rule">{ui.t(`rule_${rule}`)}</p>{/if}
+      {#if goal}<p class="goal" style:--gem-hue={gemHue}>{ui.t('goalDay', { g: ui.t(`goal_${goal}`) })}</p>{/if}
+    </div>
+  {/if}
   <Vault onStats={() => stats.show()} />
   <p id="msg" role="status">{game.msg}</p>
   {#if game.guesses.length && !won()}<div class="logbar"><HideCode /></div>{/if}

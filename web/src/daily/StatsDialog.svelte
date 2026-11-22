@@ -35,6 +35,7 @@
     <div><b>{avg == null ? '–' : avg.toLocaleString(ui.lang)}</b><span>{t('sAvg')}</span></div>
     <div><b>{game.stats.min ?? '–'}</b><span>{t('sFewest')}</span></div>
   </div>
+  {#if game.stats.badges}<p class="badgecount">{t('badges', { n: game.stats.badges })}</p>{/if}
   <div class="hist tierhist" title={t('tiers')}>
     {#each TIER_ROWS as [k, label] (k)}
       {@const v = tiers[k] || 0}
