@@ -10,7 +10,11 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "routes": [{ "pattern": "numly.jkvapil.cz", "custom_domain": true }],
+  // numly.cc is the new home; numly.jkvapil.cz stays during the move (same Worker, same Durable Object)
+  "routes": [
+    { "pattern": "numly.jkvapil.cz", "custom_domain": true },
+    { "pattern": "numly.cc", "custom_domain": true }
+  ],
   "durable_objects": { "bindings": [{ "name": "SOCIAL", "class_name": "Social" }] },
   // Monday 00:10 in Europe/Prague is 23:10 or 22:10 on Sunday UTC (winter, summer); the Durable
   // Object acts only once it is Monday there, and once per week.
