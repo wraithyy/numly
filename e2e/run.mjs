@@ -3,6 +3,7 @@
 import { cleanup, failed, startServer } from './lib.mjs';
 import { archive, daily, friends, friendsLate, transfer } from './daily.mjs';
 import { practice } from './practice.mjs';
+import { move } from './move.mjs';
 import { big, cipher, grid, heist, reminders } from './week.mjs';
 
 const SCENARIOS = [
@@ -17,6 +18,7 @@ const SCENARIOS = [
   ['heist', heist, { type: 'heist', mods: ['sum'] }],
   ['reminders', reminders, null],
   ['practice', practice, null],
+  ['move', move, null],
 ];
 
 const only = process.argv.slice(2);

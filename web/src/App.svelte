@@ -4,6 +4,7 @@
   import TransferDialog from './TransferDialog.svelte';
   import Privacy from './Privacy.svelte';
   import Practice from './Practice.svelte';
+  import MoveBanner from './MoveBanner.svelte';
   import { ui } from './lib/app.svelte.js';
 
   $effect(() => {
@@ -11,6 +12,7 @@
   });
 </script>
 
+<MoveBanner />
 <!-- Plain pages, plain links between them; the Worker serves index.html for /week. -->
 {#if location.pathname === '/week'}
   <WeekPage />

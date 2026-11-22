@@ -20,6 +20,12 @@
       pending = null;
       saved = backups();
       dialog.showModal();
+      if (transfer.auto) {
+        transfer.auto = false;
+        run(async () => {
+          pending = await claim(transfer.code);
+        });
+      }
     }
   });
 

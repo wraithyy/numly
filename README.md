@@ -4,7 +4,7 @@ A daily code-cracking game. Every day there is one new 5-digit code, the same fo
 You enter a guess, turn the wheel, and the safe tells you **how many** digits are in exactly
 the right place, but never which ones.
 
-**Play:** https://numly.jkvapil.cz
+**Play:** https://numly.cc
 
 Built with Svelte 5 and Vite on Cloudflare Workers with a Durable Object; game rules are plain, dependency-free JS.
 

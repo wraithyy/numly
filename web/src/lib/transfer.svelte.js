@@ -12,7 +12,8 @@ const MAX_KEYS = 1000;
 // A link `/#transfer=CODE` opens the dialog with the code filled in. A fragment never reaches the server or a Referer.
 const linked = /^#transfer=([\w-]{1,16})$/.exec(location.hash)?.[1] ?? null;
 if (linked) history.replaceState(null, '', location.pathname + location.search);
-export const transfer = $state({ open: Boolean(linked), code: linked ?? '' });
+// auto: claim at once, so a link from the old address only asks to confirm.
+export const transfer = $state({ open: Boolean(linked), code: linked ?? '', auto: Boolean(linked) });
 
 function profileKeys() {
   try {

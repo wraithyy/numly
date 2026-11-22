@@ -194,10 +194,8 @@ export async function transfer({ base }) {
     check('a code to type on the other device', /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code ?? ''), code);
 
     await neu.go(`/?from=link#transfer=${code.toLowerCase()}`); // a query too, so this is a real load, not a hash change
-    await sleep(300);
-    check('a transfer link opens the dialog with the code', await neu.ev(`document.querySelector('.transferdlg').open && document.getElementById('trInput').value.length > 0 && location.hash === ''`));
-    await neu.ev(`document.querySelector('.transferdlg .nameform button').click()`);
-    await sleep(800);
+    await sleep(1100);
+    check('a transfer link opens the dialog and claims the code at once', await neu.ev(`document.querySelector('.transferdlg').open && !!document.querySelector('.trwho') && location.hash === ''`));
     check('shows whose profile it is before taking it', (await neu.text('.trwho'))?.includes('Ann') && (await neu.text('.trwho')).includes('7'));
     check('warns that this device\'s progress gets replaced', (await neu.text('.transferdlg .note'))?.includes('(1)'));
     await neu.ev(`document.querySelector('.transferdlg .ask .btn.gold').click()`);
