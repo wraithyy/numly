@@ -604,3 +604,5 @@ a.icon { color: inherit; text-decoration: none; }
 .move .ask .btn { flex: 1; }
 .move.small p { margin-bottom: 10px; }
 @media (max-width: 460px) { .move { margin-inline: 16px; } }
+.installdlg .note { margin-top: 14px; }
+.installdlg > .btn { margin-top: 10px; }

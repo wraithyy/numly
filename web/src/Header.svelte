@@ -2,6 +2,8 @@
   import { LANGS, I18N } from './lib/i18n.js';
   import { ui, setLang, toggleMute, sfx } from './lib/app.svelte.js';
   import { friends } from './lib/friends.svelte.js';
+  import InstallDialog from './InstallDialog.svelte';
+  import { onOldHost } from './lib/host.js';
 
   /** meta: subtitle under the logo; streak: current streak or null to hide it. */
   /** nav: { href, label, dot } link to the other game; onHelp/onStats are optional. */
@@ -22,6 +24,11 @@
     };
   });
 
+  // No prompt (Safari on iOS, Firefox): a touch device outside the installed app gets the steps instead.
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const manual = !installed && matchMedia('(pointer: coarse)').matches;
+  let installHelp;
+
   async function install() {
     installPrompt.prompt();
     await installPrompt.userChoice;
@@ -38,8 +45,11 @@
     <p class="meta">{meta}</p>
   </div>
   <div class="badges">
-    {#if installPrompt}
+    <!-- the old address must not get installed again: its banner points to numly.cc instead -->
+    {#if onOldHost}{:else if installPrompt}
       <button class="plate hot" onclick={install}>{t('install')}</button>
+    {:else if manual}
+      <button class="plate hot" id="installHelp" onclick={() => installHelp.show()}>{t('install')}</button>
     {/if}
     {#if streak !== null}
       <span class="plate" class:hot={streak > 0} title={t('streakTitle')}>{t('streak', { n: streak })}</span>
@@ -86,3 +96,5 @@
     </select>
   </div>
 </header>
+
+<InstallDialog bind:this={installHelp} />

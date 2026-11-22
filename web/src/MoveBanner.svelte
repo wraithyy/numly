@@ -6,12 +6,10 @@
   import { player, ui } from './lib/app.svelte.js';
   import { load, store } from './lib/storage.js';
   import { transfer, createCode, localWins } from './lib/transfer.svelte.js';
+  import { NEW_ORIGIN, onNewHost, onOldHost } from './lib/host.js';
 
-  // e2e sets numlyHost and numlyNewOrigin to play both sides on 127.0.0.1
-  const NEW_ORIGIN = globalThis.numlyNewOrigin ?? 'https://numly.cc';
-  const host = globalThis.numlyHost ?? location.hostname;
-  const oldHost = host === 'numly.jkvapil.cz';
-  const newHost = host === 'numly.cc';
+  const oldHost = onOldHost;
+  const newHost = onNewHost;
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
   const t = $derived(ui.t);
