@@ -4,6 +4,7 @@ import { PRACTICE_I18N } from './i18n-practice.js';
 // UI strings. {x} placeholders are filled by t(key, vars); `codes` is keyed by Intl.PluralRules categories.
 export const I18N = {
   cs: {
+    madeBy: 'Autor',
     pastePh: "Vlož odkaz od přítele", pasteAdd: "Přidat", pasteHint: "Hraješ v aplikaci z plochy? Odkaz se otevře v prohlížeči, kde máš jiný profil. Zkopíruj ho a vlož sem.", badLink: "Tohle není odkaz na přítele z Numly.",
     tabDay: 'Dnes', tabWeek: 'Týden', topTitle: 'Všichni', anon: 'anonym', topEmpty: 'Zatím nikdo neotevřel.', topYou: 'Jsi {p}. z {n}.', topNotYet: 'Otevřelo už {n}. Přidej se.',
     sAvg: 'Průměr', sFewest: 'Nejméně',
@@ -81,6 +82,7 @@ export const I18N = {
     codes: { one: 'možný kód', few: 'možné kódy', many: 'možného kódu', other: 'možných kódů' },
   },
   en: {
+    madeBy: 'Made by',
     pastePh: "Paste a friend's link", pasteAdd: "Add", pasteHint: "Playing in the home screen app? Links open in the browser, which has a separate profile. Copy the link and paste it here.", badLink: "That is not a Numly friend link.",
     tabDay: 'Today', tabWeek: 'Week', topTitle: 'Everyone', anon: 'anonymous', topEmpty: 'Nobody has opened it yet.', topYou: 'You are #{p} of {n}.', topNotYet: '{n} opened it so far. Join them.',
     sAvg: 'Average', sFewest: 'Fewest',
@@ -158,6 +160,7 @@ export const I18N = {
     codes: { one: 'possible code', other: 'possible codes' },
   },
   sk: {
+    madeBy: 'Autor',
     pastePh: "Vlož odkaz od priateľa", pasteAdd: "Pridať", pasteHint: "Hráš v aplikácii z plochy? Odkaz sa otvorí v prehliadači, kde máš iný profil. Skopíruj ho a vlož sem.", badLink: "Toto nie je odkaz na priateľa z Numly.",
     tabDay: 'Dnes', tabWeek: 'Týždeň', topTitle: 'Všetci', anon: 'anonym', topEmpty: 'Zatiaľ nikto neotvoril.', topYou: 'Si {p}. z {n}.', topNotYet: 'Otvorilo už {n}. Pridaj sa.',
     sAvg: 'Priemer', sFewest: 'Najmenej',
@@ -235,6 +238,7 @@ export const I18N = {
     codes: { one: 'možný kód', few: 'možné kódy', many: 'možného kódu', other: 'možných kódov' },
   },
   de: {
+    madeBy: 'Gemacht von',
     pastePh: "Link eines Freundes einfügen", pasteAdd: "Hinzufügen", pasteHint: "Spielst du in der App vom Homescreen? Links öffnen sich im Browser mit einem eigenen Profil. Kopiere den Link und füge ihn hier ein.", badLink: "Das ist kein Numly-Freundeslink.",
     tabDay: 'Heute', tabWeek: 'Woche', topTitle: 'Alle', anon: 'anonym', topEmpty: 'Noch hat ihn niemand geöffnet.', topYou: 'Du bist Platz {p} von {n}.', topNotYet: 'Schon {n} haben ihn geöffnet. Mach mit.',
     sAvg: 'Schnitt', sFewest: 'Wenigste',
@@ -312,6 +316,7 @@ export const I18N = {
     codes: { one: 'möglicher Code', other: 'mögliche Codes' },
   },
   pl: {
+    madeBy: 'Autor',
     pastePh: "Wklej link od znajomego", pasteAdd: "Dodaj", pasteHint: "Grasz w aplikacji z ekranu głównego? Link otworzy się w przeglądarce, gdzie masz inny profil. Skopiuj go i wklej tutaj.", badLink: "To nie jest link do znajomego z Numly.",
     tabDay: 'Dziś', tabWeek: 'Tydzień', topTitle: 'Wszyscy', anon: 'anonim', topEmpty: 'Nikt jeszcze nie otworzył.', topYou: 'Jesteś {p}. z {n}.', topNotYet: 'Otworzyło już {n}. Dołącz.',
     sAvg: 'Średnio', sFewest: 'Najmniej',
@@ -389,6 +394,7 @@ export const I18N = {
     codes: { one: 'możliwy kod', few: 'możliwe kody', many: 'możliwych kodów', other: 'możliwego kodu' },
   },
   es: {
+    madeBy: 'Hecho por',
     pastePh: "Pega el enlace de un amigo", pasteAdd: "Añadir", pasteHint: "¿Juegas en la app de la pantalla de inicio? Los enlaces se abren en el navegador, que tiene otro perfil. Copia el enlace y pégalo aquí.", badLink: "Eso no es un enlace de amigo de Numly.",
     tabDay: 'Hoy', tabWeek: 'Semana', topTitle: 'Todos', anon: 'anónimo', topEmpty: 'Nadie la ha abierto aún.', topYou: 'Eres el n.º {p} de {n}.', topNotYet: 'Ya la han abierto {n}. Únete.',
     sAvg: 'Media', sFewest: 'Mínimo',
@@ -466,6 +472,7 @@ export const I18N = {
     codes: { one: 'código posible', other: 'códigos posibles' },
   },
   fr: {
+    madeBy: 'Créé par',
     pastePh: "Colle le lien d’un ami", pasteAdd: "Ajouter", pasteHint: "Tu joues dans l’app de l’écran d’accueil ? Les liens s’ouvrent dans le navigateur, qui a un autre profil. Copie le lien et colle-le ici.", badLink: "Ce n’est pas un lien d’ami Numly.",
     tabDay: 'Aujourd’hui', tabWeek: 'Semaine', topTitle: 'Tout le monde', anon: 'anonyme', topEmpty: 'Personne ne l’a encore ouvert.', topYou: 'Tu es {p}e sur {n}.', topNotYet: 'Déjà {n} l’ont ouvert. Rejoins-les.',
     sAvg: 'Moyenne', sFewest: 'Record',
@@ -543,6 +550,7 @@ export const I18N = {
     codes: { one: 'code possible', other: 'codes possibles' },
   },
   it: {
+    madeBy: 'Creato da',
     pastePh: "Incolla il link di un amico", pasteAdd: "Aggiungi", pasteHint: "Giochi nell’app dalla schermata Home? I link si aprono nel browser, che ha un altro profilo. Copia il link e incollalo qui.", badLink: "Non è un link amico di Numly.",
     tabDay: 'Oggi', tabWeek: 'Settimana', topTitle: 'Tutti', anon: 'anonimo', topEmpty: 'Nessuno l’ha ancora aperta.', topYou: 'Sei {p}° su {n}.', topNotYet: 'L’hanno già aperta in {n}. Unisciti.',
     sAvg: 'Media', sFewest: 'Minimo',
@@ -620,6 +628,7 @@ export const I18N = {
     codes: { one: 'codice possibile', other: 'codici possibili' },
   },
   pt: {
+    madeBy: 'Feito por',
     pastePh: "Cola o link de um amigo", pasteAdd: "Adicionar", pasteHint: "Jogas na app do ecrã principal? Os links abrem no navegador, que tem outro perfil. Copia o link e cola-o aqui.", badLink: "Isso não é um link de amigo do Numly.",
     tabDay: 'Hoje', tabWeek: 'Semana', topTitle: 'Todos', anon: 'anónimo', topEmpty: 'Ainda ninguém o abriu.', topYou: 'És o n.º {p} de {n}.', topNotYet: 'Já {n} o abriram. Junta-te.',
     sAvg: 'Média', sFewest: 'Mínimo',

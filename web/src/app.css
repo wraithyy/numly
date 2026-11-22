@@ -586,3 +586,7 @@ a.icon { color: inherit; text-decoration: none; }
 .prset button { min-width: 34px; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: none; color: var(--muted); font-weight: 700; font-size: 13px; }
 .prset button[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); background: var(--plate); }
 .prset .hexbtn { margin-left: auto; }
+.credits a.madeby { display: flex; width: fit-content; gap: 6px; margin: 16px auto 0; padding: 4px; border: 0; background: none; box-shadow: none; color: var(--muted); font-weight: 400; font-size: 11.5px; }
+.credits a.madeby svg { width: 15px; height: 15px; stroke: currentColor; }
+.credits a.madeby:hover, .credits a.madeby:focus-visible { background: none; color: var(--fg); box-shadow: none; transform: none; }
+.credits a.madeby + a.privacylink { margin-top: 2px; }

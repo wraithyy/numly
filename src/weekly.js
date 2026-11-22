@@ -1,6 +1,6 @@
 // Weekly game on the server: the draw, try limits, judging and the friends board.
 // Runs inside the Social Durable Object, so checking a limit and recording a try is one atomic step.
-import { compareWeek, gameWeek, isGuess, isoWeek, judge, makeWeek, previousWeek, publicSpec, readyTypes, weekDayIndex } from '../shared/week.js';
+import { compareWeek, gameWeek, isGuess, isoWeek, judge, makeWeek, previousWeek, publicSpec, readyTypes, solveTime, weekDayIndex } from '../shared/week.js';
 import { gameDay, shiftDay } from '../shared/logic.js';
 import { topOf } from '../shared/friends.js';
 
@@ -83,14 +83,22 @@ export class Weekly {
     const heist = spec.type === 'heist' ? { current: opened, links: secret.links.slice(0, opened) } : {};
     const last = previousWeek(week);
     const lastGame = await this.game(last);
+    const timed = spec.mods.includes('timer');
     return {
       week,
       spec: publicSpec(spec, weekDayIndex(week, today)),
       tries,
+      ...(timed && { clock: this.clock(week, pub) }),
       ...(opened !== null && { heist }),
       ...this.limits(spec, week, pub, today),
       last: { week: last, spec: publicSpec(lastGame.spec), code: answerOf(lastGame.secret) },
     };
+  }
+
+  /** Timer weeks: when the clock started (first try) and stopped (the solve), null while not yet. */
+  clock(week, pub) {
+    const all = this.tries(week, pub);
+    return { start: all[0]?.at ?? null, end: all.find(t => t.solved)?.at ?? null };
   }
 
   limits(spec, week, pub, today) {
@@ -156,6 +164,7 @@ export class Weekly {
   top(pub, week = gameWeek()) {
     const meta = this.db.q(`SELECT spec FROM week_meta WHERE week = ?`, week)[0];
     if (!meta) return null;
+    const spec = JSON.parse(meta.spec);
     const rows = this.db
       .q(
         `SELECT t.pub, COALESCE(p.name, '') AS name, COUNT(t.n) AS tries, 1 AS solved, MIN(t.at) AS firstAt,
@@ -164,8 +173,10 @@ export class Weekly {
          WHERE t.week = ? GROUP BY t.pub HAVING MAX(t.solved) = 1`,
         week,
       )
-      .sort(compareWeek(JSON.parse(meta.spec)));
-    return { week, ...topOf(rows, pub) };
+      .sort(compareWeek(spec));
+    const board = topOf(rows, pub);
+    if (!spec.mods.includes('timer')) return { week, ...board };
+    return { week, ...board, top: board.top.map((r, i) => ({ ...r, time: solveTime(rows[i]) })) };
   }
 
   cleanup(today = gameDay()) {

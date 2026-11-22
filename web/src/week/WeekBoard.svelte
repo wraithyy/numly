@@ -2,11 +2,13 @@
   import { ui } from '../lib/app.svelte.js';
   import { friends } from '../lib/friends.svelte.js';
   import { wk } from './week.svelte.js';
+  import { clockText, solveTime } from '../../../shared/week.js';
 
   const t = $derived(ui.t);
   // The live feed carries the current week's board; ignore a stale one around midnight on Sunday.
   const board = $derived(friends.week?.week === wk.view?.week ? friends.week : null);
-  const what = p => (p.solved ? t('solved', { n: p.tries }) : p.tries ? `${t('playing', { n: p.tries })} · ${t('weekProgress', { n: p.progress })}` : t('idle'));
+  const timed = $derived(board?.mods.includes('timer'));
+  const what = p => (p.solved ? t('solved', { n: p.tries }) + (timed ? ` · ${clockText(solveTime(p), t('weekDays'))}` : '') : p.tries ? `${t('playing', { n: p.tries })} · ${t('weekProgress', { n: p.progress })}` : t('idle'));
 </script>
 
 {#if board && board.rows.length > 1}

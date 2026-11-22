@@ -205,3 +205,18 @@ test('the weekly top lists everyone who solved, friends or not, without their id
   assert.deepEqual([top.week, top.total, top.pos, s.weekly.top(A, WEEK).pos], [WEEK, 2, 1, null]);
   assert.ok(!JSON.stringify(top).includes(B));
 });
+
+test('timer weeks report the clock in the view and the solve time in the top', async () => {
+  const { s, env } = setup({ type: 'big', mods: ['timer'] });
+  const code = await codeOf(env);
+  await s.weekly.guess(A, WEEK, wrongFor(code), MON);
+  assert.deepEqual((await s.weekly.view(A, WEEK, '2026-11-16')).clock, { start: MON, end: null });
+  const res = await s.weekly.guess(A, WEEK, code, MON + 90_000);
+  assert.deepEqual(res.body.clock, { start: MON, end: MON + 90_000 });
+  assert.equal(s.weekly.top(B, WEEK).top[0].time, 90_000);
+
+  const plain = setup();
+  await plain.s.weekly.guess(A, WEEK, await codeOf(plain.env), MON);
+  assert.equal((await plain.s.weekly.view(A, WEEK, '2026-11-16')).clock, undefined);
+  assert.equal(plain.s.weekly.top(A, WEEK).top[0].time, undefined);
+});

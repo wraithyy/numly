@@ -293,3 +293,18 @@ export function candidates(spec, tries, { sum = null, fixed = null } = {}) {
 
 /** The weekly reward tier, counted in days of the daily ration: within 1, 2, 4 days, or later. */
 export const weekTier = (spec, tries, pad) => tierOf(tries, pad, [1, 2, 4].map(d => d * spec.perDay));
+
+// ---------------------------------------------------------------- timer
+
+/** Time from a player's first try to the solving one (timer weeks rank by it). */
+export const solveTime = r => (r.solvedAt != null && r.firstAt != null ? r.solvedAt - r.firstAt : null);
+
+/** 0:42, 12:05, 3:04:05, or 2d 03:04:05 with a localized day unit. */
+export function clockText(ms, dayUnit = 'd') {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const days = Math.floor(s / 86400);
+  const [h, m, sec] = [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60];
+  const two = n => String(n).padStart(2, '0');
+  if (days) return `${days}${dayUnit} ${two(h)}:${two(m)}:${two(sec)}`;
+  return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
+}

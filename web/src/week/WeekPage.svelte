@@ -16,7 +16,7 @@
   import { ui } from '../lib/app.svelte.js';
   import { startFriends } from '../lib/friends.svelte.js';
   import { wk, refs, loadWeek, fillFrom, submit, isChar } from './week.svelte.js';
-  import { difficulty } from '../../../shared/week.js';
+  import { clockText, difficulty } from '../../../shared/week.js';
 
   let friendsDlg, help, stats;
   startFriends({ padUsed: () => false });
@@ -30,6 +30,16 @@
   const spec = $derived(wk.view?.spec);
   const weekNo = $derived(wk.view ? String(Number(wk.view.week.split('-W')[1])) : '');
   const modText = m => t(`mod_${m}_d`, { sum: spec.sum ?? spec.sums?.join(' · '), per: spec.perDay }) + (m === 'sum' && spec.base === 16 ? ' (A=10 … F=15)' : '');
+
+  // Timer weeks: the clock runs from the first try to the solve, as the board ranks it.
+  let now = $state(Date.now());
+  $effect(() => {
+    const c = wk.view?.clock;
+    if (!c?.start || c.end) return;
+    const id = setInterval(() => (now = Date.now()), 1000);
+    return () => clearInterval(id);
+  });
+  const clock = $derived(wk.view?.clock ? clockText(wk.view.clock.start ? now - wk.view.clock.start : 0, t('weekDays')) : null); // shown only until solved
 
   // Type straight away without clicking a cell first.
   function onKeydown(e) {
@@ -77,6 +87,7 @@
     {#if !wk.view.solved}
       <p class="limits">
         <span class:out={wk.view.todayLeft === 0}>{t('todayLeft', { n: wk.view.todayLeft })}</span>
+        {#if clock}<span class="clock">{t('weekClock', { t: clock })}</span>{/if}
       </p>
     {/if}
     {#if spec.type !== 'grid'}<WeekNotes />{/if}

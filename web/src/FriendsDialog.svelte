@@ -1,5 +1,6 @@
 <script>
   import { ui } from './lib/app.svelte.js';
+  import { clockText, solveTime } from '../../shared/week.js';
   import { friends, setName, accept, reject, cancel, unfriend, friendLink, requestFrom, refresh } from './lib/friends.svelte.js';
 
   let dialog;
@@ -79,7 +80,8 @@
     }
   }
 
-  const what = p => (p.solved ? t('solved', { n: p.tries })
+  const timeText = ms => (ms == null ? '' : ` · ${clockText(ms, t('weekDays'))}`);
+  const what = p => (p.solved ? t('solved', { n: p.tries }) + (week?.mods.includes('timer') ? timeText(solveTime(p)) : '')
     : !p.tries ? t('idle')
     : week ? `${t('playing', { n: p.tries })} · ${t('weekProgress', { n: p.progress })}`
     : t('playing', { n: p.tries }));
@@ -143,7 +145,7 @@
             <li class="rank solved" class:me={r.me}>
               <span class="pos">{i + 1}</span>
               <span class="who">{r.name || t('anon')}{#if r.me}<small>{t('you')}</small>{/if}</span>
-              <span class="what">{t('solved', { n: r.tries })}{#if r.pad}<span class="tag">{t('padMark')}</span>{/if}</span>
+              <span class="what">{t('solved', { n: r.tries })}{timeText(r.time)}{#if r.pad}<span class="tag">{t('padMark')}</span>{/if}</span>
             </li>
           {/each}
           {#if !board.top.length}<li class="empty">{t('topEmpty')}</li>{/if}

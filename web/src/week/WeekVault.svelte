@@ -2,6 +2,7 @@
   import { mask, ui } from '../lib/app.svelte.js';
   import HideCode from '../HideCode.svelte';
   import Wheel from '../Wheel.svelte';
+  import { clockText } from '../../../shared/week.js';
   import { wk, refs, stepChar, fillFrom, submit, isChar, msUntilNextWeek, safeLetter } from './week.svelte.js';
 
   let { weekNo } = $props();
@@ -11,6 +12,7 @@
   const last = $derived(wk.view.tries.at(-1));
   const label = $derived(spec.type === 'heist' && !wk.view.solved ? t('label', { d: safeLetter(wk.view.heist.current) }) : t('weekLabel', { w: weekNo }));
   const loot = $derived(wk.view.solved ? (grid ? last.guess.match(/.{5}/g) : [last.guess]) : []);
+  const solvedIn = $derived(wk.view.clock?.end ? clockText(wk.view.clock.end - wk.view.clock.start, t('weekDays')) : null);
   const CHEVRON = { up: 'M3 10l8-7 8 7', down: 'M3 2l8 7 8-7' };
   const SWIPE_STEP = 22;
 
@@ -50,22 +52,25 @@
   }
   const swipeEnd = () => (swipeY = null);
 
-  // One sparkline character per try (hits out of the code length), so a long week still fits a message.
-  const BARS = '▁▂▃▄▅▆▇█';
+  // Same shape as the daily share: one row of squares per try. Long codes (the 25-cell grid) scale to 8 squares.
   let shareLabel = $state(null);
   let shareFailed = $state(false);
   async function share() {
     const tries = wk.view.tries;
-    const line = tries.slice(-40).map(x => BARS[Math.round((x.hits / spec.len) * (BARS.length - 1))]).join('');
-    const rules = [t(`type_${spec.type}`), ...spec.mods.map(m => t(`mod_${m}`))].join(' · ');
-    const head = [`Numly · ${t('weekMeta', { w: weekNo })}`, t('tries', { n: tries.length }), wk.padUsed && `\u{1F4DD} ${t('withPad')}`].filter(Boolean).join(' · ');
-    const text = `${head}\n${rules}\n${line}`;
+    const width = Math.min(spec.len, 8);
+    const rows = tries.map(x => {
+      const lit = x.solved || x.opened ? width : Math.round((x.hits / spec.len) * width);
+      return '\u{1F7E8}'.repeat(lit) + '⬛'.repeat(width - lit);
+    }).join('\n');
+    const head = [`Numly · ${t('weekMeta', { w: weekNo })}`, t('tries', { n: tries.length }), solvedIn && t('weekClock', { t: solvedIn }), wk.padUsed && `\u{1F4DD} ${t('weekWithAuto')}`].filter(Boolean).join(' · ');
+    const text = `${head}\n${rows}`;
     try {
       await navigator.clipboard.writeText(text);
       shareLabel = t('copied');
     } catch (err) {
       console.error('Clipboard write failed:', err);
       shareFailed = true;
+      console.info(text);
     }
   }
 
@@ -93,8 +98,8 @@
       <div>
         <p class="eyebrow">{t('opened')}</p>
         <p class="loot long" class:wall={grid}>{#each loot as line, i (i)}<span style:--i={i}>{mask(line)}</span>{/each}</p>
-        <p>{shareFailed ? t('copyFail') : t('weekSolved', { n: wk.view.tries.length })}</p>
-        {#if wk.padUsed}<p class="padbadge">{t('withPad')}</p>{/if}
+        <p>{shareFailed ? t('copyFail') : `${t('weekSolved', { n: wk.view.tries.length })}${solvedIn ? ` · ${t('weekClock', { t: solvedIn })}` : ''}`}</p>
+        {#if wk.padUsed}<p class="padbadge">{t('weekWithAuto')}</p>{/if}
         <p class="next"><span>{t('weekEnds')}</span> <b>{countdown}</b></p>
         <div class="actions"><button class="btn gold" onclick={share}>{shareLabel ?? t('share')}</button></div>
       </div>

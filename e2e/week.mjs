@@ -6,7 +6,7 @@ import { befriend, browser, check, sleep } from './lib.mjs';
 const game = env => weekGame(env, gameWeek());
 const wrongChar = (c, base) => '0123456789ABCDEF'[(parseInt(c, 16) + 1) % base];
 
-/** Big safe with mastermind, played by Ann while her friend Bob watches the weekly board. */
+/** Big safe with mastermind and timer, played by Ann while her friend Bob watches the weekly board. */
 export async function big({ base, env }) {
   const { spec, secret } = await game(env);
   const ann = await browser(base, 9311);
@@ -28,6 +28,8 @@ export async function big({ base, env }) {
     const msg = await ann.text('#msg');
     check('feedback with hits and near', msg.includes(`z ${spec.len} na místě`) && msg.includes('jinde'), msg);
     check('ration counts down', (await ann.text('.limits')).includes(`dnes zbývá ${spec.perDay - 1}`));
+    await sleep(1200);
+    check('timer clock runs from the first try', /čas 0:0[1-9]/.test(await ann.text('.limits .clock')), await ann.text('.limits .clock'));
 
     await ann.ev(`document.querySelector('.wnotes summary').click()`);
     if (padAllowed(spec)) {
@@ -41,10 +43,12 @@ export async function big({ base, env }) {
     await ann.type(secret.code, 9500); // reels, a stuck rumble, bolts, then the door
     check('door opens with the code', (await ann.text('.loot')) === secret.code && (await ann.ev(`document.getElementById('door').classList.contains('open')`)));
     check('two tries, no notepad: the richest reward', (await ann.ev(`document.querySelector('.vault').dataset.tier`)) === (padAllowed(spec) ? 'silver' : 'pink'));
-    check('share button', await ann.ev(`!!document.querySelector('.vault .actions button')`));
+    const shared = await ann.ev(`(async () => { let out; navigator.clipboard.writeText = async s => { out = s; }; document.querySelector('.vault .actions button').click(); await new Promise(r => setTimeout(r, 100)); return out; })()`);
+    const shareRows = shared?.split('\n').slice(1) ?? [];
+    check('share looks like the daily one', shareRows.length === 2 && shareRows.every(r => /^[\u{1F7E8}⬛]+$/u.test(r)) && shared.includes('automatickými') === padAllowed(spec), shared);
     await bob.go('/week');
     const board = await bob.ev(`[...document.querySelectorAll('.weekboard .rank')].map(r => r.textContent.replace(/\\s+/g, ' ').trim())`);
-    check('friend sees Ann first', board?.[0]?.includes('Ann') && board[0].includes('otevřeno · 2') && board[0].includes('blok') === padAllowed(spec), JSON.stringify(board));
+    check('friend sees Ann first', board?.[0]?.includes('Ann') && board[0].includes('otevřeno · 2 · 0:') && board[0].includes('blok') === padAllowed(spec), JSON.stringify(board));
     await ann.go('/');
     check('dot gone once solved', !(await ann.ev(`!!document.querySelector('#navBtn .dot')`)));
     check('no page errors', !ann.errors.length && !bob.errors.length, [...ann.errors, ...bob.errors].join(' | '));

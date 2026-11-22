@@ -11,7 +11,7 @@ const SCENARIOS = [
   ['friends', friends, null],
   ['friendsLate', friendsLate, null],
   ['transfer', transfer, null],
-  ['big', big, { type: 'big', mods: ['mastermind'] }],
+  ['big', big, { type: 'big', mods: ['mastermind', 'timer'] }],
   ['cipher', cipher, { type: 'cipher', mods: [] }],
   ['grid', grid, { type: 'grid', mods: [] }],
   ['heist', heist, { type: 'heist', mods: ['sum'] }],

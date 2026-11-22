@@ -229,3 +229,13 @@ test('weekTier counts in days of the daily ration', () => {
   assert.equal(weekTier({ perDay: 1 }, 1, false), 'pink'); // a cipher solved on the first day
   assert.equal(weekTier(spec, 3, true), 'silver');
 });
+
+test('clockText and solveTime', async () => {
+  const { clockText, solveTime } = await import('../shared/week.js');
+  assert.equal(clockText(42_000), '0:42');
+  assert.equal(clockText(725_000), '12:05');
+  assert.equal(clockText(11_045_000), '3:04:05');
+  assert.equal(clockText(2 * 864e5 + 11_045_000, 'T'), '2T 03:04:05');
+  assert.equal(solveTime({ firstAt: 1000, solvedAt: 61_000 }), 60_000);
+  assert.equal(solveTime({ firstAt: 1000, solvedAt: null }), null);
+});
