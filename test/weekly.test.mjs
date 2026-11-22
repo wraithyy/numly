@@ -201,7 +201,7 @@ test('the weekly top lists everyone who solved, friends or not, without their id
   await s.weekly.guess(C, WEEK, code, MON + 2);
   await s.weekly.guess(A, WEEK, wrongFor(code), MON + 3); // still trying: not listed
   const top = s.weekly.top(C, WEEK);
-  assert.deepEqual(top.top, [{ name: 'Cy', tries: 1, pad: false, me: true }, { name: 'Bob', tries: 2, pad: false, me: false }]);
+  assert.deepEqual(top.top, [{ name: 'Cy', tries: 1, pad: false, jewel: false, me: true }, { name: 'Bob', tries: 2, pad: false, jewel: false, me: false }]);
   assert.deepEqual([top.week, top.total, top.pos, s.weekly.top(A, WEEK).pos], [WEEK, 2, 1, null]);
   assert.ok(!JSON.stringify(top).includes(B));
 });

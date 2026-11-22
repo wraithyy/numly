@@ -2,7 +2,7 @@
 // Friendships are mutual: opening someone's link sends a request they accept or decline,
 // and only friends see each other's results. Tries are counted from real guesses on the server.
 import { MAX_FRIENDS, cleanName, compareRows, isPlayer, isPub, publicId, topOf } from '../shared/friends.js';
-import { gameDay, shiftDay } from '../shared/logic.js';
+import { GOALS, gameDay, goalOf, shiftDay } from '../shared/logic.js';
 import { WEEK_MIGRATIONS, WEEK_SCHEMA, Weekly } from './weekly.js';
 import { gameWeek } from '../shared/week.js';
 import { isPushEndpoint, sendPush } from './push.js';
@@ -29,6 +29,13 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS transfers (code TEXT PRIMARY KEY, player TEXT NOT NULL, data TEXT NOT NULL, expires INTEGER NOT NULL)`,
 ];
 
+// Columns added after launch; re-running one only reports a duplicate column.
+const MIGRATIONS = [
+  `ALTER TABLE results ADD COLUMN log TEXT`, // JSON [[guess, hits], ...] up to the solve, to judge the jewel
+  `ALTER TABLE results ADD COLUMN first_at INTEGER`,
+  `ALTER TABLE results ADD COLUMN jewel INTEGER NOT NULL DEFAULT 0`, // the day's goal met, judged here so it cannot be claimed
+];
+
 const MAX_PUSH_SUBS = 10000; // a cap, so a flood of fake subscriptions cannot grow storage without bound
 const PUSH_SUBJECT = 'https://numly.jkvapil.cz';
 const PUSH_BATCH = 20;
@@ -38,7 +45,7 @@ export class Social {
     this.ctx = ctx;
     this.env = env;
     for (const stmt of [...SCHEMA, ...WEEK_SCHEMA]) ctx.storage.sql.exec(stmt);
-    for (const stmt of WEEK_MIGRATIONS) {
+    for (const stmt of [...MIGRATIONS, ...WEEK_MIGRATIONS]) {
       try {
         ctx.storage.sql.exec(stmt);
       } catch (err) {
@@ -60,18 +67,31 @@ export class Social {
   }
 
   /** Count one guess. Right-hand sides in an UPDATE see the old row, so a solved day stops counting. */
-  recordGuess({ pub, name, pad, hits, at }, day = gameDay(at)) {
+  recordGuess({ pub, name, pad, hits, at, guess }, day = gameDay(at)) {
     this.touch(pub, name);
     const solved = hits === 5 ? 1 : 0;
+    const row = this.q(`SELECT solved, log FROM results WHERE day = ? AND pub = ?`, day, pub)[0];
+    if (row?.solved) return; // a solved day stops counting
+    const log = [...JSON.parse(row?.log || '[]'), [guess, hits]];
     this.q(
-      `INSERT INTO results (day, pub, tries, solved, pad, solved_at) VALUES (?, ?, 1, ?, ?, ?)
+      `INSERT INTO results (day, pub, tries, solved, pad, solved_at, log, first_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?)
        ON CONFLICT(day, pub) DO UPDATE SET
-         tries = tries + (1 - solved),
-         pad = MAX(pad, excluded.pad),
-         solved_at = CASE WHEN solved = 0 THEN excluded.solved_at ELSE solved_at END,
-         solved = MAX(solved, excluded.solved)`,
-      day, pub, solved, pad ? 1 : 0, solved ? at : null,
+         tries = tries + 1, pad = MAX(pad, excluded.pad), solved = excluded.solved,
+         solved_at = excluded.solved_at, log = excluded.log, first_at = COALESCE(first_at, excluded.first_at)`,
+      day, pub, solved, pad ? 1 : 0, solved ? at : null, JSON.stringify(log), at,
     );
+    if (solved) this.judgeJewel(pub, day);
+  }
+
+  /** Whether the solve met the day's goal (shared/logic.js GOALS), from what the server itself saw. */
+  judgeJewel(pub, day) {
+    const goal = goalOf(day);
+    const r = this.q(`SELECT log, pad, first_at, solved_at FROM results WHERE day = ? AND pub = ?`, day, pub)[0];
+    const log = JSON.parse(r.log || '[]');
+    // A row started before guesses were logged cannot be judged fairly, so it earns nothing.
+    if (!goal || log.length === 0 || log.some(([g]) => typeof g !== 'string')) return;
+    const game = { guesses: log.map(([g]) => g), hits: Object.fromEntries(log), pad: Boolean(r.pad), start: r.first_at, end: r.solved_at };
+    if (GOALS[goal](game)) this.q(`UPDATE results SET jewel = 1 WHERE day = ? AND pub = ?`, day, pub);
   }
 
   /**
@@ -152,12 +172,12 @@ export class Social {
   state(pub, day = gameDay()) {
     const rows = this.q(
       `SELECT p.pub, p.name, COALESCE(r.tries, 0) AS tries, COALESCE(r.solved, 0) AS solved,
-              COALESCE(r.pad, 0) AS pad, r.solved_at AS solvedAt
+              COALESCE(r.pad, 0) AS pad, r.solved_at AS solvedAt, COALESCE(r.jewel, 0) AS jewel
        FROM players p LEFT JOIN results r ON r.pub = p.pub AND r.day = ?
        WHERE p.pub = ? OR p.pub IN (SELECT b FROM friends WHERE a = ?)`,
       day, pub, pub,
     )
-      .map(r => ({ ...r, solved: Boolean(r.solved), pad: Boolean(r.pad) }))
+      .map(r => ({ ...r, solved: Boolean(r.solved), pad: Boolean(r.pad), jewel: Boolean(r.jewel) }))
       .sort(compareRows);
     const incoming = this.q(
       `SELECT p.pub, p.name FROM requests q JOIN players p ON p.pub = q.from_pub WHERE q.to_pub = ? ORDER BY q.at`,
@@ -176,7 +196,7 @@ export class Social {
    */
   top(pub, day = gameDay()) {
     const rows = this.q(
-      `SELECT r.pub, COALESCE(p.name, '') AS name, r.tries, 1 AS solved, r.pad, r.solved_at AS solvedAt
+      `SELECT r.pub, COALESCE(p.name, '') AS name, r.tries, 1 AS solved, r.pad, r.solved_at AS solvedAt, r.jewel
        FROM results r LEFT JOIN players p ON p.pub = r.pub WHERE r.day = ? AND r.solved = 1`,
       day,
     ).sort(compareRows);

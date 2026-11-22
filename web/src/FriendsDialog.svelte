@@ -1,6 +1,9 @@
 <script>
   import { ui } from './lib/app.svelte.js';
   import { clockText, solveTime } from '../../shared/week.js';
+  import { gameDay, goalHue, goalOf } from '../../shared/logic.js';
+  const goal = goalOf(gameDay());
+  const hue = goalHue(goal);
   import { friends, setName, accept, reject, cancel, unfriend, friendLink, requestFrom, refresh } from './lib/friends.svelte.js';
 
   let dialog;
@@ -87,6 +90,9 @@
     : t('playing', { n: p.tries }));
 </script>
 
+<!-- Today's jewel (shared/logic.js GOALS), judged by the server; same gem and colour as on the safe. -->
+{#snippet jewel()}<i class="gem" style:--gem-hue={hue} title={t('goalDay', { g: t(`goal_${goal}`) })} aria-label={t('goalDay', { g: t(`goal_${goal}`) })}></i>{/snippet}
+
 <dialog id="friends" class="friendsdlg" bind:this={dialog}>
   <div class="teambar">
     <h2>{t('friendsTitle')}</h2>
@@ -128,7 +134,7 @@
           <li class="rank has-x" class:solved={p.solved} class:me={isMe} class:flash={friends.changed.has(p.pub)}>
             <span class="pos">{p.solved ? i + 1 : '–'}</span>
             <span class="who">{p.name || '?'}{#if isMe}<small>{t('you')}</small>{/if}</span>
-            <span class="what">{what(p)}{#if p.pad}<span class="tag">{t('padMark')}</span>{/if}</span>
+            <span class="what">{what(p)}{#if p.pad}<span class="tag">{t('padMark')}</span>{/if}{#if !week && p.jewel}{@render jewel()}{/if}</span>
             {#if isMe}<span></span>{:else}
               <button type="button" class="x" aria-label={t('remove', { name: p.name })} onclick={() => unfriend(p.pub)}>×</button>
             {/if}
@@ -145,7 +151,7 @@
             <li class="rank solved" class:me={r.me}>
               <span class="pos">{i + 1}</span>
               <span class="who">{r.name || t('anon')}{#if r.me}<small>{t('you')}</small>{/if}</span>
-              <span class="what">{t('solved', { n: r.tries })}{timeText(r.time)}{#if r.pad}<span class="tag">{t('padMark')}</span>{/if}</span>
+              <span class="what">{t('solved', { n: r.tries })}{timeText(r.time)}{#if r.pad}<span class="tag">{t('padMark')}</span>{/if}{#if tab !== 'week' && r.jewel}{@render jewel()}{/if}</span>
             </li>
           {/each}
           {#if !board.top.length}<li class="empty">{t('topEmpty')}</li>{/if}

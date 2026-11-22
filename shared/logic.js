@@ -79,6 +79,8 @@ export const GOALS = {
 // A badge the day's rule makes free is not drawn that day.
 const GOAL_SKIP = { nozero: ['nozero'] };
 const GOAL_NAMES = Object.keys(GOALS);
+/** Each goal has its own gem colour: a hue turn of the pink gem drawn in app.css. */
+export const goalHue = goal => (goal ? `${(GOAL_NAMES.indexOf(goal) * 137) % 360}deg` : null);
 /** Never the same badge two days running: each day draws from the ones yesterday did not use. */
 export function goalOf(day) {
   if (day < RULES_FROM) return null;

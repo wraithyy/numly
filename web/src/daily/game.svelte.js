@@ -1,6 +1,6 @@
 // Daily game state and actions. Components render this state; the timing of the reveal
 // (tumbler clicks, LEDs, the door) is driven from here.
-import { GOALS, LEN, RULES, archiveDays, consistentCodes, goalOf, ruleOf, dayNumber, digitCounts, gameDay, nextStats, tierOf, upgradeStats } from '../../../shared/logic.js';
+import { GOALS, LEN, RULES, archiveDays, consistentCodes, goalHue, goalOf, ruleOf, dayNumber, digitCounts, gameDay, nextStats, tierOf, upgradeStats } from '../../../shared/logic.js';
 import { load, store } from '../lib/storage.js';
 import { restartAnimation, vibrate } from '../lib/dom.js';
 import { payoff, winSequence } from '../lib/reveal.js';
@@ -15,8 +15,7 @@ export const dayNo = String(dayNumber(day)).padStart(3, '0');
 /** Public twists of the day (shared/logic.js): a rule the code obeys and an optional badge. */
 export const rule = ruleOf(day);
 export const goal = goalOf(day);
-/** Each badge has its own gem colour: a hue turn of the pink gem drawn in app.css. */
-export const gemHue = goal ? `${(Object.keys(GOALS).indexOf(goal) * 137) % 360}deg` : null;
+export const gemHue = goalHue(goal);
 const obeys = RULES[rule] ?? (() => true);
 
 // The code itself lives only on the server; we keep each guess and the hit count it returned.

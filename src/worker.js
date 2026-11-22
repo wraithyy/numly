@@ -51,6 +51,10 @@ async function handleGuess(req, env) {
   const archived = day !== today && archiveDays(today).includes(day);
   if (day !== today && !archived) return json({ error: 'wrong day', day: today }, 409);
 
+  // The browser blocks these before asking; refusing here keeps a jewel from being won with an impossible guess.
+  const rule = ruleOf(day);
+  if (rule && !RULES[rule](guess)) return json({ error: 'guess breaks the rule of the day' }, 400);
+
   const hits = scoreOf(guess, await codeFor(day, env.SECRET));
   let rank = null; // on a solve: how this player compares with everyone who solved today
 
@@ -61,6 +65,7 @@ async function handleGuess(req, env) {
       name: cleanName(name) || undefined,
       pad: pad === true,
       hits,
+      guess,
       at: Date.now(),
     };
     try {

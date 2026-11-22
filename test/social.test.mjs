@@ -78,8 +78,8 @@ test('guesses count tries until solved, the notepad flag sticks, results are per
   s.recordGuess({ pub: A, name: 'Annie', hits: 2, at: 4 }, DAY);
 
   const rows = s.state(A, DAY).rows;
-  assert.deepEqual(rows[0], { pub: B, name: 'Bob', tries: 2, solved: true, pad: true, solvedAt: 2 });
-  assert.deepEqual(rows[1], { pub: A, name: 'Annie', tries: 1, solved: false, pad: false, solvedAt: null });
+  assert.deepEqual(rows[0], { pub: B, name: 'Bob', tries: 2, solved: true, pad: true, solvedAt: 2, jewel: false });
+  assert.deepEqual(rows[1], { pub: A, name: 'Annie', tries: 1, solved: false, pad: false, solvedAt: null, jewel: false });
   assert.equal(s.state(A, '2026-11-19').rows.every(r => r.tries === 0), true);
 });
 
@@ -132,4 +132,23 @@ test('the daily top lists the best solvers of the day and the asking player\'s p
   const { day } = s.top(A, DAY);
   assert.deepEqual(day.top.map(r => [r.name, r.tries, r.me]), [['Bob', 2, false], ['Cy', 3, false], ['Ann', 3, true]]);
   assert.deepEqual([day.total, day.pos, s.top('dddddddddddddddd', DAY).day.pos], [3, 3, null]);
+});
+
+test('the server judges the jewel from the guesses it saw', async () => {
+  const { goalOf, GOALS, RULES_FROM, shiftDay } = await import('../shared/logic.js');
+  // The first day with the "within 7 tries" goal, so the test does not depend on the draw.
+  let day = RULES_FROM;
+  while (goalOf(day) !== 'tries7') day = shiftDay(day, 1);
+  assert.ok(GOALS.tries7);
+  const s = setup();
+  s.request(A, B);
+  s.accept(B, A);
+  ['12345', '23456', '34567'].forEach((guess, i) => s.recordGuess({ pub: A, hits: i === 2 ? 5 : 1, at: i, guess }, day));
+  for (let i = 0; i < 8; i++) s.recordGuess({ pub: B, hits: i === 7 ? 5 : 1, at: i, guess: `1234${i}` }, day);
+  s.recordGuess({ pub: B, hits: 1, at: 9, guess: '99999' }, day); // after the solve: ignored
+  const rows = Object.fromEntries(s.state(A, day).rows.map(r => [r.pub, r]));
+  assert.equal(rows[A].jewel, true);
+  assert.equal(rows[B].jewel, false);
+  assert.equal(rows[B].tries, 8);
+  assert.deepEqual(s.top(A, day).day.top.map(r => r.jewel), [true, false]);
 });

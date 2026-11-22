@@ -29,6 +29,15 @@ test('a ruled day draws a code that obeys the rule; plain days keep the old draw
   }
 });
 
+test('a guess that breaks the rule of the day is refused', async () => {
+  const { ruleOf, RULES } = await import('../shared/logic.js');
+  const day = [today, ...archiveDays(today)].find(ruleOf);
+  if (!day) return; // no ruled day in reach yet
+  const bad = ['00000', '12345', '12341'].find(g => !RULES[ruleOf(day)](g));
+  const res = await guess({ day, guess: bad });
+  assert.equal(res.status, 400);
+});
+
 test('scores hits by position and never returns the code', async () => {
   const code = await codeFor(today, env.SECRET);
   const res = await guess({ day: today, guess: code });
