@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/wraithyy/numly/compare/v1.0.0...v1.0.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* date the privacy page from today's changes ([dcf0fde](https://github.com/wraithyy/numly/commit/dcf0fde647c09b60382321e1cd001da9849e553e))
+* date the privacy page from today's changes ([6569ba8](https://github.com/wraithyy/numly/commit/6569ba87f67a115b790ab6ce7bff80787051c2fe))
+
 ## [1.0.0](https://github.com/wraithyy/numly/releases/tag/v1.0.0) (2026-12-07)
 
 The first numbered release: everything Numly does up to now.
