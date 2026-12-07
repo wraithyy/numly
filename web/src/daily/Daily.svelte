@@ -11,7 +11,6 @@
   import { LEN, streakNow } from '../../../shared/logic.js';
   import { ui } from '../lib/app.svelte.js';
   import { load } from '../lib/storage.js';
-  import WeekPush from '../week/WeekPush.svelte';
   import { localWeek } from '../../../shared/week.js';
   import { weekDone } from '../week/week.svelte.js';
   import { startFriends, guessInfo, markPad } from '../lib/friends.svelte.js';
@@ -72,7 +71,6 @@
   {#if game.guesses.length && !won()}<div class="logbar"><HideCode /></div>{/if}
   <Log />
   <Notepad />
-  {#if !archived}<WeekPush kind="daily" />{/if}
 </main>
 
 <HelpDialog bind:this={help} />

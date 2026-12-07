@@ -3,6 +3,7 @@
   import { ui, setLang, toggleMute, sfx } from './lib/app.svelte.js';
   import { friends } from './lib/friends.svelte.js';
   import InstallDialog from './InstallDialog.svelte';
+  import WeekPush from './week/WeekPush.svelte';
   import { onOldHost } from './lib/host.js';
 
   /** meta: subtitle under the logo; streak: current streak or null to hide it. */
@@ -92,6 +93,9 @@
             {#each LANGS as l (l)}<option value={l}>{l.toUpperCase()} · {I18N[l].langName}</option>{/each}
           </select>
         </label>
+        <!-- reminders sit with the other set-once switches; each hides itself where push is unavailable -->
+        <WeekPush kind="daily" />
+        <WeekPush kind="weekly" />
       </div>
     </details>
     </div>

@@ -171,10 +171,11 @@ export async function reminders({ base }) {
     await p.send('Browser.grantPermissions', { origin: base, permissions: ['notifications'] });
     await p.reset();
     await p.go('/week', 2500);
-    check('reminder toggle shown', await p.ev(`!!document.querySelector('.weekpush .toggle')`));
-    await p.go('/', 2500);
-    check('daily game offers the evening reminder', (await p.text('.weekpush .toggle'))?.includes('VEČER'), await p.text('.weekpush .toggle'));
-    await p.go('/week', 2500);
+    await p.ev(`document.getElementById('settingsBtn').click()`);
+    await sleep(300);
+    const switches = await p.ev(`[...document.querySelectorAll('.settings .weekpush .toggle')].map(b => b.textContent.trim())`);
+    check('both reminders in the settings panel', switches?.length === 2 && switches[0].includes('VEČER') && switches[1].includes('PONDĚLÍ'), JSON.stringify(switches));
+    check('no reminder switch left on the page', await p.ev(`!document.querySelector('.weekpush:not(.settings .weekpush)')`));
     await p.send('ServiceWorker.enable');
     await sleep(500);
     const reg = registrations.find(r => !r.isDeleted);

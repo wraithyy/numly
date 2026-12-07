@@ -9,7 +9,8 @@
   onMount(initPush);
 </script>
 
-{#if push.ready}
+<!-- blocked notifications: one note for both switches, under the first -->
+{#if push.ready && !(push.denied && kind === 'weekly' && !push.weekly)}
   <section class="weekpush">
     {#if push.denied && !push[kind]}
       <p class="note">{t('pushDenied')}</p>

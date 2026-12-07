@@ -49,7 +49,7 @@ header .games { grid-template-columns: repeat(3, 1fr); margin: 14px 0 0; overflo
 .settings summary { list-style: none; cursor: pointer; }
 .settings summary::-webkit-details-marker { display: none; }
 .settings[open] summary { color: var(--brass); border-color: var(--brass); }
-.settings .panel { position: absolute; z-index: 5; top: calc(100% + 8px); right: 0; display: grid; gap: 14px; min-width: 210px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+.settings .panel { position: absolute; z-index: 5; top: calc(100% + 8px); right: 0; display: grid; gap: 14px; width: min(260px, calc(100vw - 32px)); padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
 .settings .toggle { font-size: 14px; }
 .settings label { display: grid; gap: 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .settings .lang { max-width: none; width: 100%; }
@@ -369,8 +369,10 @@ h1 {
 .wnotes .padgrid { padding: 0; }
 .wnotes .padbar { margin-top: 12px; }
 .wnotes .padbar .toggle { font-size: 13px; }
-.weekpush { margin-top: 22px; border-top: 1px dashed var(--line); padding-top: 14px; }
-.weekpush .toggle { font-size: 13px; }
+/* reminder switches, inside the settings panel */
+.settings .weekpush { margin: 0; }
+.settings .weekpush .note { margin: 0; font-size: 11.5px; color: var(--muted); }
+.settings .weekpush .toggle { text-align: left; line-height: 1.25; }
 .wnotes .btn { margin-top: 12px; }
 
 /* stats */
@@ -392,7 +394,7 @@ dialog h2 { margin: 0 0 14px; font: 900 26px/1 var(--display); letter-spacing: .
 
 /* Daily <-> weekly: the header stays put, the page slides in from the side it was opened from. */
 @view-transition { navigation: auto; }
-header { view-transition-name: header; }
+header { view-transition-name: header; position: relative; z-index: 10; } /* the settings panel opens over the safe */
 ::view-transition-old(root) { animation: 180ms ease-in both vt-out; }
 ::view-transition-new(root) { animation: 260ms cubic-bezier(.2, .8, .2, 1) both vt-in; }
 html:active-view-transition-type(back)::view-transition-old(root) { animation-name: vt-out-back; }
