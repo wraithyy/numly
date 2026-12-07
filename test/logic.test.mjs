@@ -116,6 +116,23 @@ test('goals judge a finished game', async () => {
   for (const [k, x] of [['mono', '44444'], ['palin', '12321'], ['sum20', '55505']]) assert.ok(GOALS[k](game([x, '12345'], [0, 5])), k);
 });
 
+// Every guess has to obey the day's rule, so a jewel about the shape of a guess must leave such a guess.
+test('a jewel the rule makes impossible is never drawn', async () => {
+  const { goalOf, ruleOf, RULES, GOALS, GOAL_SKIP_FROM, shiftDay } = await import('../shared/logic.js');
+  const shapes = ['distinct', 'heads', 'nozero', 'seven', 'evens', 'odds', 'mono', 'palin', 'rising', 'sum20'];
+  const all = Array.from({ length: 1e5 }, (_, i) => String(i).padStart(5, '0'));
+  const fits = {}; // per rule and jewel: some rule-abiding guess that earns it, followed by a rule-abiding code
+  for (let i = 0; i < 800; i++) {
+    const d = shiftDay(GOAL_SKIP_FROM, i);
+    const [rule, goal] = [ruleOf(d), goalOf(d)];
+    if (!rule || !shapes.includes(goal)) continue;
+    const ok = RULES[rule];
+    const code = all.findLast(ok);
+    fits[`${rule}:${goal}`] ??= all.some(x => x !== code && ok(x) && GOALS[goal]({ guesses: [x, code], hits: { [x]: 0, [code]: 5 }, pad: false }));
+    assert.ok(fits[`${rule}:${goal}`], `${d}: ${goal} cannot be earned under ${rule}`);
+  }
+});
+
 test('a badge the rule makes free is never drawn that day', async () => {
   const { goalOf, ruleOf, RULES_FROM, shiftDay } = await import('../shared/logic.js');
   for (let i = 0; i < 400; i++) {
@@ -144,6 +161,6 @@ test('the published schedule of rules and jewels stays put', async () => {
   const days = Array.from({ length: 30 }, (_, i) => shiftDay(RULES_FROM, i));
   assert.equal(
     days.map(d => `${ruleOf(d) ?? '-'}:${goalOf(d)}`).join(' '),
-    'nozero:mono -:tries5 -:calm -:distinct nozero:nopad -:climb -:bold ends:odds pair:bold -:early -:seven nozero:distinct -:evens -:fast pair:rising -:onequiet -:nopad -:tries5 -:mono ends:calm -:fast nozero:nopad nozero:seven ends:palin -:distinct -:mono nozero:evens ends:onequiet -:calm ends:palin',
+    'nozero:mono -:tries5 -:calm -:distinct nozero:nopad -:climb -:bold ends:odds pair:bold -:early -:seven nozero:distinct -:evens -:fast pair:rising -:onequiet -:nopad -:tries5 -:mono ends:distinct -:fast nozero:nopad nozero:seven ends:sum20 -:distinct -:mono nozero:evens ends:tries7 -:early ends:tries5',
   );
 });

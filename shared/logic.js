@@ -79,8 +79,12 @@ export const GOALS = {
   rising: g => /^\d+$/.test(first(g)) && [...first(g)].every((d, i, a) => !i || d > a[i - 1]),
   sum20: g => first(g) !== '' && [...first(g)].reduce((t, d) => t + Number(d), 0) === 20,
 };
-// A badge the day's rule makes free is not drawn that day.
-const GOAL_SKIP = { nozero: ['nozero'] };
+// A badge the day's rule makes free (nozero) or impossible is not drawn that day. Every guess has to obey the
+// rule, so `pair` rules out a guess of distinct or rising digits, and `ends` a first guess that reads the same
+// from both ends. The longer list only applies from GOAL_SKIP_FROM: earlier days keep the draw players saw.
+const GOAL_SKIP_OLD = { nozero: ['nozero'] };
+const GOAL_SKIP = { nozero: ['nozero'], pair: ['distinct', 'rising'], ends: ['mono', 'palin'] };
+export const GOAL_SKIP_FROM = '2026-12-08';
 const GOAL_NAMES = Object.keys(GOALS);
 /** Each goal has its own gem colour: a hue turn of the pink gem drawn in app.css. */
 export const goalHue = goal => (goal ? `${(GOAL_NAMES.indexOf(goal) * 137) % 360}deg` : null);
@@ -90,7 +94,8 @@ export function goalOf(day) {
   let goal = null;
   // ponytail: walks from RULES_FROM, a few hundred steps per call; cache if it ever shows in a profile
   for (let n = dayNumber(RULES_FROM); n <= dayNumber(day); n++) {
-    const skip = GOAL_SKIP[ruleOf(shiftDay(FIRST_DAY, n - 1))] ?? [];
+    const d = shiftDay(FIRST_DAY, n - 1);
+    const skip = (d < GOAL_SKIP_FROM ? GOAL_SKIP_OLD : GOAL_SKIP)[ruleOf(d)] ?? [];
     const pool = GOAL_NAMES.filter(g => g !== goal && !skip.includes(g));
     goal = pool[mix(n + 0x9e3779b9) % pool.length];
   }
