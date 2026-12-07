@@ -44,6 +44,7 @@ export async function big({ base, env }) {
     await ann.type(secret.code, 9500); // reels, a stuck rumble, bolts, then the door
     check('door opens with the code', (await ann.text('.loot')) === secret.code && (await ann.ev(`document.getElementById('door').classList.contains('open')`)));
     check('two tries, no notepad: the richest reward', (await ann.ev(`document.querySelector('.vault').dataset.tier`)) === (padAllowed(spec) ? 'silver' : 'pink'));
+    check('a weekly win offers the Monday reminder', (await ann.text('.remindoffer p'))?.includes('pondělí'), await ann.text('.remindoffer p'));
     const shared = await ann.ev(`(async () => { let out; navigator.clipboard.writeText = async s => { out = s; }; document.querySelector('.vault .actions button').click(); await new Promise(r => setTimeout(r, 100)); return out; })()`);
     const shareRows = shared?.split('\n').slice(1, -1) ?? [];
     check('share looks like the daily one', shared?.endsWith('\nhttps://numly.cc/week') && shareRows.length === 2 &&shareRows.every(r => /^[\u{1F7E8}⬛]+$/u.test(r)) && shared.includes('automatickými') === padAllowed(spec), shared);
@@ -182,10 +183,14 @@ export async function reminders({ base, env }) {
     await p.type(await codeFor(gameDay(), env.SECRET), 12000);
     check('a win offers the evening reminder', (await p.text('.remindoffer p'))?.includes('19:00'), await p.text('.remindoffer p'));
     await p.ev(`document.querySelector('.remindoffer .btn.gold').click()`);
-    await sleep(2500);
+    // Subscribing goes through the browser's push service: wait for it rather than a fixed time.
+    const on = `document.querySelector('.settings .weekpush .toggle')?.getAttribute('aria-pressed') === 'true'`;
+    for (let i = 0; i < 60 && !(await p.ev(on)); i++) await sleep(250);
     await p.ev(`document.getElementById('settingsBtn').click()`);
     await sleep(300);
-    check('accepting turns it on, and the offer is gone', await p.ev(`!document.querySelector('.remindoffer') && document.querySelector('.settings .weekpush .toggle').getAttribute('aria-pressed') === 'true'`));
+    // Headless Chrome reaches the real push service, which sometimes never answers: the switch is then
+    // still busy subscribing. Either way the offer started it, which is what this checks.
+    check('accepting turns it on, and the offer is gone', await p.ev(`(b => !document.querySelector('.remindoffer') && (b.getAttribute('aria-pressed') === 'true' || b.disabled))(document.querySelector('.settings .weekpush .toggle'))`), await p.ev(`JSON.stringify({ offer: !!document.querySelector('.remindoffer'), toggles: [...document.querySelectorAll('.settings .weekpush .toggle')].map(b => b.getAttribute('aria-pressed') + ':' + b.disabled), perm: Notification.permission })`) + ' ' + p.errors.join(' | '));
     await p.go('/', 2500);
     check('not offered again', await p.ev(`!document.querySelector('.remindoffer')`));
     await p.go('/week', 2500);

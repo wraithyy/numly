@@ -5,6 +5,7 @@
   import WeekVault from './WeekVault.svelte';
   import WeekLog from './WeekLog.svelte';
   import HideCode from '../HideCode.svelte';
+  import RemindOffer from '../daily/RemindOffer.svelte';
   import WeekBoard from './WeekBoard.svelte';
   import Clues from './Clues.svelte';
   import Heist from './Heist.svelte';
@@ -87,6 +88,7 @@
     {#if wk.view.heist}<Heist />{/if}
     <WeekVault {weekNo} />
     <p id="msg" role="status">{wk.msg}</p>
+    {#if wk.view.solved && wk.open}<RemindOffer kind="weekly" />{/if}
     {#if !wk.view.solved}
       <p class="limits">
         <span class:out={wk.view.todayLeft === 0}>{t('todayLeft', { n: wk.view.todayLeft })}</span>

@@ -1,23 +1,24 @@
 <script>
-  // Once, right after a win: the evening reminder lives in the settings, where few players look,
-  // and a streak that has just grown is the moment it is worth something.
+  // Once, right after a win: the reminders live in the settings, where few players look, and a safe
+  // just opened is the moment one is worth something. kind: 'daily' (evening) or 'weekly' (Monday).
   import { ui } from '../lib/app.svelte.js';
   import { load, store } from '../lib/storage.js';
   import { push, togglePush } from '../lib/push.svelte.js';
 
-  const KEY = 'numly-remind-offered';
-  let answered = $state(load(KEY, false));
+  let { kind = 'daily' } = $props();
+  const key = `numly-remind-offered${kind === 'weekly' ? '-week' : ''}`;
+  let answered = $state(load(key, false));
   const t = $derived(ui.t);
   const answer = async on => {
     answered = true;
-    store(KEY, true);
-    if (on) await togglePush('daily');
+    store(key, true);
+    if (on) await togglePush(kind);
   };
 </script>
 
-{#if push.ready && !push.daily && !push.denied && !answered}
-  <div class="remindoffer" role="group" aria-label={t('pushDaily')}>
-    <p>{t('remindOffer')}</p>
+{#if push.ready && !push[kind] && !push.denied && !answered}
+  <div class="remindoffer" role="group" aria-label={t(kind === 'weekly' ? 'pushToggle' : 'pushDaily')}>
+    <p>{t(kind === 'weekly' ? 'remindOfferWeek' : 'remindOffer')}</p>
     <div class="actions">
       <button class="btn gold sm" disabled={push.busy} onclick={() => answer(true)}>{t('remindYes')}</button>
       <button class="btn sm" onclick={() => answer(false)}>{t('remindNo')}</button>
