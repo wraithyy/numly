@@ -59,7 +59,7 @@
       <PadSwitch on={wk.padOn} ask={!wk.padUsed} label={t('notesAuto')} text={t('notesAutoOff')} toggle={togglePad} />
       <span class="left">{auto ? `${auto.left.toLocaleString(ui.lang)} ${t.codes(auto.left)}` : ''}</span>
     </div>
-    <p class="warn">{wk.padUsed ? t('notesAutoOn') : t('notesAutoOff')}</p>
+    <p class="warn" class:on={wk.padUsed}>{wk.padUsed ? t('notesAutoOn') : t('notesAutoOff')}</p>
   {/if}
   <p class="legend">{@html auto ? t('notesAutoHint') : t('notesHint')}</p>
   <div class="padgrid" style:grid-template-columns="repeat({spec.len}, 1fr)">

@@ -13,7 +13,7 @@
     <PadSwitch id="padBtn" on={game.padOn} ask={!game.padUsed && !won()} label={t('pad')} text={t('padOff')} toggle={togglePad} />
     <span class="left" bind:this={refs.left}>{p ? `${p.left.toLocaleString(ui.lang)} ${t.codes(p.left)}` : ''}</span>
   </div>
-  <p class="warn">{game.padUsed ? t('padOn') : won() ? '' : t('padOff')}</p>
+  <p class="warn" class:on={game.padUsed}>{game.padUsed ? t('padOn') : won() ? '' : t('padOff')}</p>
   {#if p}
     <div>
       <p class="legend">{@html t('legend')}</p>
