@@ -1,0 +1,17 @@
+# Changelog
+
+## [1.0.0](https://github.com/wraithyy/numly/releases/tag/v1.0.0) (2026-12-07)
+
+The first numbered release: everything Numly does up to now.
+
+### Features
+
+* daily safe: a new 5-digit code every day, the same for everyone, opened at your own midnight
+* weekly safe on /week: a harder game each week, with big safes, ciphers, a 5x5 wall and heists
+* practice page with free play and survival, from 3 digits up to the 5x5 wall
+* daily rule and jewel of the day, a streak, stats and a 30-day archive
+* mutual friends with live results, and public leaderboards for the day and the week
+* the history of guesses as a paper tape the safe prints; tap a line to put the guess back
+* play on several devices: a game started on one can be finished on another, with shared stats and streaks
+* reminders: on Monday for the new weekly safe, and in the evening while a streak is at stake
+* installable app that works offline, in 9 languages
