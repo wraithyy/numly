@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/wraithyy/numly/compare/v1.0.1...v1.0.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* practice lines feed out of the tape printer too ([7516b9d](https://github.com/wraithyy/numly/commit/7516b9defd1cd6b3ab82005b87357d2ba06d04af))
+
 ## [1.0.1](https://github.com/wraithyy/numly/compare/v1.0.0...v1.0.1) (2026-12-07)
 
 
