@@ -12,7 +12,7 @@
   <a class="back" href="/">← Numly</a>
   {#if cs}
     <h1>Ochrana soukromí</h1>
-    <p class="note">Platné od 19. 11. 2026</p>
+    <p class="note">Platné od 7. 12. 2026</p>
 
     <h2>Kdo hru provozuje</h2>
     <p>Josef Kvapil, <a href="mailto:{CONTACT}">{CONTACT}</a>, <a href={GITHUB} target="_blank" rel="noopener noreferrer">GitHub</a>. Na e-mail pište s jakoukoli otázkou nebo žádostí o smazání.</p>
@@ -45,7 +45,7 @@
     <p>Můžete požádat o informaci, jaká data o vás server má, o jejich opravu nebo smazání. Stačí napsat e-mail; pro dohledání pošlete své ID hráče (najdete ho v prohlížeči pod klíčem <code>numly-player</code>), nebo přezdívku. Stížnost můžete podat u Úřadu pro ochranu osobních údajů (uoou.gov.cz).</p>
   {:else}
     <h1>Privacy</h1>
-    <p class="note">Effective 19 November 2026</p>
+    <p class="note">Effective 7 December 2026</p>
 
     <h2>Who runs the game</h2>
     <p>Josef Kvapil, <a href="mailto:{CONTACT}">{CONTACT}</a>, <a href={GITHUB} target="_blank" rel="noopener noreferrer">GitHub</a>. Email with any question or request to delete data.</p>
