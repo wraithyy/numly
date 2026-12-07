@@ -22,10 +22,14 @@ export async function publicId(player) {
   return [...new Uint8Array(digest)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Ranking order: solved first (fewest tries, then earliest), then players still trying (most tries first). */
+/**
+ * Ranking order: solved first (fewest tries, then the shortest time from the first try to the solve),
+ * then players still trying (most tries first). Players are on different dates around the world,
+ * so who solved "earliest" would only say who lives furthest east.
+ */
 export function compareRows(a, b) {
   if (a.solved !== b.solved) return a.solved ? -1 : 1;
-  if (a.solved) return a.tries - b.tries || (a.solvedAt ?? 0) - (b.solvedAt ?? 0);
+  if (a.solved) return a.tries - b.tries || (a.solvedAt ?? 0) - (a.firstAt ?? 0) - ((b.solvedAt ?? 0) - (b.firstAt ?? 0));
   return b.tries - a.tries || a.name.localeCompare(b.name);
 }
 

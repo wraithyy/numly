@@ -7,7 +7,7 @@ export async function practice({ base }) {
   try {
     await p.go('/', 800);
     await p.ev(`localStorage.clear(); localStorage.setItem('numly-lang','"cs"'); localStorage.setItem('numly-seen','true')`);
-    check('practice: header icon on the daily page', Boolean(await p.ev(`document.querySelector('#practiceBtn[href="/practice"]')`)));
+    check('practice: header tab on the daily page', Boolean(await p.ev(`document.querySelector('#tabPractice[href="/practice"]:not([aria-current])')`)));
     await p.go('/practice');
     check('practice: free mode by default, no friends button', await p.ev(`!document.querySelector('#friendsBtn') && document.querySelector('.seg [aria-pressed="true"]').textContent === 'Volně'`));
     await p.type('01111');

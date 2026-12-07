@@ -1,5 +1,5 @@
 <script>
-  import { LEN, msUntilNextDay } from '../../../shared/logic.js';
+  import { LEN, msUntilLocalMidnight } from '../../../shared/logic.js';
   import { mask, ui } from '../lib/app.svelte.js';
   import HideCode from '../HideCode.svelte';
   import Wheel from '../Wheel.svelte';
@@ -59,7 +59,7 @@
   $effect(() => {
     if (!game.open) return;
     const tick = () => {
-      const ms = msUntilNextDay();
+      const ms = msUntilLocalMidnight();
       if (ms <= 1000) return location.reload();
       const s = Math.floor(ms / 1000);
       countdown = [s / 3600, (s / 60) % 60, s % 60].map(x => String(Math.floor(x)).padStart(2, '0')).join(':');
@@ -75,7 +75,7 @@
     const score = g => game.hits[g] ?? 0;
     const rows = game.guesses.map(g => '\u{1F7E8}'.repeat(score(g)) + '⬛'.repeat(LEN - score(g))).join('\n');
     const head = [`Numly #${Number(dayNo)}`, t('tries', { n: game.guesses.length }), game.padUsed && `\u{1F4DD} ${t('withPad')}`, goalMet() && `\u2605 ${t(`goal_${goal}`)}`].filter(Boolean).join(' · ');
-    const text = `${head}\n${rows}`;
+    const text = `${head}\n${rows}\nhttps://numly.cc`;
     try {
       await navigator.clipboard.writeText(text);
       shareLabel = t('copied');

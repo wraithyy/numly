@@ -265,7 +265,7 @@
 <svelte:document onkeydown={onDocKeydown} />
 
 <main>
-  <Header meta={t('prMeta')} streak={survival ? run.opened : null} nav={{ href: '/', label: t('dailyBtn') }} />
+  <Header meta={t('prMeta')} streak={survival ? run.opened : null} here="practice" />
 
   <section class="weekcard practice">
     <div class="seg" role="group">

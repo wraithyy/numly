@@ -2,9 +2,9 @@
 // Friendships are mutual: opening someone's link sends a request they accept or decline,
 // and only friends see each other's results. Tries are counted from real guesses on the server.
 import { MAX_FRIENDS, cleanName, compareRows, isPlayer, isPub, publicId, topOf } from '../shared/friends.js';
-import { GOALS, gameDay, goalOf, shiftDay } from '../shared/logic.js';
+import { GOALS, clockIn, dayNumber, gameDay, goalOf, isLiveDay, isTimeZone, shiftDay } from '../shared/logic.js';
 import { WEEK_MIGRATIONS, WEEK_SCHEMA, Weekly } from './weekly.js';
-import { gameWeek } from '../shared/week.js';
+import { isoWeek } from '../shared/week.js';
 import { isPushEndpoint, sendPush } from './push.js';
 import { LIMITS, MAX_LIVE_TRANSFERS, MAX_TRANSFER, TRANSFER_MS, newCode } from '../shared/transfer.js';
 
@@ -22,11 +22,15 @@ const SCHEMA = [
      day TEXT NOT NULL, pub TEXT NOT NULL,
      tries INTEGER NOT NULL DEFAULT 0, solved INTEGER NOT NULL DEFAULT 0, pad INTEGER NOT NULL DEFAULT 0, solved_at INTEGER,
      PRIMARY KEY (day, pub))`,
-  // Weekly reminders. Not tied to a player: the push endpoint is all a reminder needs.
+  // Reminders. The weekly one needs only the push endpoint; see MIGRATIONS for what the daily one adds.
   `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
   // Profile snapshots waiting for another device to claim them (shared/transfer.js). Gone once claimed or expired.
   `CREATE TABLE IF NOT EXISTS transfers (code TEXT PRIMARY KEY, player TEXT NOT NULL, data TEXT NOT NULL, expires INTEGER NOT NULL)`,
+  // Return rate. Per player only the first and the latest day played; everything else is a count per cohort.
+  `CREATE TABLE IF NOT EXISTS seen (pub TEXT PRIMARY KEY, first TEXT NOT NULL, last TEXT NOT NULL)`,
+  // ponytail: one row per (first day, days since), kept for good; prune old cohorts if the table ever matters
+  `CREATE TABLE IF NOT EXISTS cohorts (first TEXT NOT NULL, age INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (first, age))`,
 ];
 
 // Columns added after launch; re-running one only reports a duplicate column.
@@ -34,11 +38,20 @@ const MIGRATIONS = [
   `ALTER TABLE results ADD COLUMN log TEXT`, // JSON [[guess, hits], ...] up to the solve, to judge the jewel
   `ALTER TABLE results ADD COLUMN first_at INTEGER`,
   `ALTER TABLE results ADD COLUMN jewel INTEGER NOT NULL DEFAULT 0`, // the day's goal met, judged here so it cannot be claimed
+  // Reminders on the subscriber's own clock; the daily one needs to know whose streak it is about.
+  `ALTER TABLE push_subs ADD COLUMN pub TEXT`,
+  `ALTER TABLE push_subs ADD COLUMN tz TEXT`,
+  `ALTER TABLE push_subs ADD COLUMN weekly INTEGER NOT NULL DEFAULT 1`,
+  `ALTER TABLE push_subs ADD COLUMN daily INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE push_subs ADD COLUMN sent_week TEXT`,
+  `ALTER TABLE push_subs ADD COLUMN sent_day TEXT`,
+  `ALTER TABLE push_subs ADD COLUMN last_kind TEXT`, // 'week' | 'day': a push carries no text, so the service worker asks
 ];
 
 const MAX_PUSH_SUBS = 10000; // a cap, so a flood of fake subscriptions cannot grow storage without bound
 const PUSH_SUBJECT = 'https://numly.jkvapil.cz';
 const PUSH_BATCH = 20;
+const DAILY_HOUR = 19; // the daily reminder: early enough to still play, late enough to have had the chance
 
 export class Social {
   constructor(ctx, env) {
@@ -69,6 +82,7 @@ export class Social {
   /** Count one guess. Right-hand sides in an UPDATE see the old row, so a solved day stops counting. */
   recordGuess({ pub, name, pad, hits, at, guess }, day = gameDay(at)) {
     this.touch(pub, name);
+    this.countActive(pub, day);
     const solved = hits === 5 ? 1 : 0;
     const row = this.q(`SELECT solved, log FROM results WHERE day = ? AND pub = ?`, day, pub)[0];
     if (row?.solved) return; // a solved day stops counting
@@ -84,6 +98,32 @@ export class Social {
   }
 
   /** Whether the solve met the day's goal (shared/logic.js GOALS), from what the server itself saw. */
+  /** A player's first guess of a day adds one to their cohort: those who started on the same day. */
+  countActive(pub, day) {
+    const [row] = this.q(`SELECT first, last FROM seen WHERE pub = ?`, pub);
+    if (row?.last === day) return;
+    const first = row?.first ?? day;
+    this.q(`INSERT INTO seen (pub, first, last) VALUES (?, ?, ?) ON CONFLICT(pub) DO UPDATE SET last = excluded.last`, pub, first, day);
+    this.q(
+      `INSERT INTO cohorts (first, age, n) VALUES (?, ?, 1) ON CONFLICT(first, age) DO UPDATE SET n = n + 1`,
+      first, dayNumber(day) - dayNumber(first),
+    );
+  }
+
+  /** Daily players and how many of each day's newcomers came back, by days since their first game. */
+  retention() {
+    const active = new Map();
+    const cohorts = new Map();
+    for (const { first, age, n } of this.q(`SELECT first, age, n FROM cohorts ORDER BY first, age`)) {
+      const day = shiftDay(first, age);
+      const prev = active.get(day) ?? { day, active: 0, new: 0 };
+      active.set(day, { ...prev, active: prev.active + n, new: prev.new + (age === 0 ? n : 0) });
+      const cohort = cohorts.get(first) ?? { first, size: 0, back: {} };
+      cohorts.set(first, age === 0 ? { ...cohort, size: n } : { ...cohort, back: { ...cohort.back, [age]: n } });
+    }
+    return { days: [...active.values()].sort((a, b) => a.day.localeCompare(b.day)), cohorts: [...cohorts.values()] };
+  }
+
   judgeJewel(pub, day) {
     const goal = goalOf(day);
     const r = this.q(`SELECT log, pad, first_at, solved_at FROM results WHERE day = ? AND pub = ?`, day, pub)[0];
@@ -172,7 +212,7 @@ export class Social {
   state(pub, day = gameDay()) {
     const rows = this.q(
       `SELECT p.pub, p.name, COALESCE(r.tries, 0) AS tries, COALESCE(r.solved, 0) AS solved,
-              COALESCE(r.pad, 0) AS pad, r.solved_at AS solvedAt, COALESCE(r.jewel, 0) AS jewel
+              COALESCE(r.pad, 0) AS pad, r.first_at AS firstAt, r.solved_at AS solvedAt, COALESCE(r.jewel, 0) AS jewel
        FROM players p LEFT JOIN results r ON r.pub = p.pub AND r.day = ?
        WHERE p.pub = ? OR p.pub IN (SELECT b FROM friends WHERE a = ?)`,
       day, pub, pub,
@@ -187,7 +227,7 @@ export class Social {
       `SELECT p.pub, p.name FROM requests q JOIN players p ON p.pub = q.to_pub WHERE q.from_pub = ? ORDER BY q.at`,
       pub,
     );
-    return { type: 'state', rows, incoming, outgoing, week: this.weekly.board(pub) };
+    return { type: 'state', rows, incoming, outgoing, week: this.weekly.board(pub, isoWeek(day)) };
   }
 
   /**
@@ -196,27 +236,31 @@ export class Social {
    */
   top(pub, day = gameDay()) {
     const rows = this.q(
-      `SELECT r.pub, COALESCE(p.name, '') AS name, r.tries, 1 AS solved, r.pad, r.solved_at AS solvedAt, r.jewel
+      `SELECT r.pub, COALESCE(p.name, '') AS name, r.tries, 1 AS solved, r.pad, r.first_at AS firstAt, r.solved_at AS solvedAt, r.jewel
        FROM results r LEFT JOIN players p ON p.pub = r.pub WHERE r.day = ? AND r.solved = 1`,
       day,
     ).sort(compareRows);
-    return { day: topOf(rows, pub), week: this.weekly.top(pub) };
+    return { day: topOf(rows, pub), week: this.weekly.top(pub, isoWeek(day)) };
   }
 
   // ------------------------------------------------------------ transport
 
   notify(pubs) {
     const wanted = new Set(pubs);
-    const day = gameDay();
     for (const ws of this.ctx.getWebSockets()) {
-      const { pub } = ws.deserializeAttachment() ?? {};
+      const { pub, day } = ws.deserializeAttachment() ?? {};
       if (!pub || !wanted.has(pub)) continue;
       try {
-        ws.send(JSON.stringify(this.state(pub, day)));
+        ws.send(JSON.stringify(this.state(pub, this.dayOf(day))));
       } catch {
         // Socket already closing; the runtime cleans it up.
       }
     }
+  }
+
+  /** The day a socket's player is on: the one they said hello with while it is still live, else the server's. */
+  dayOf(day) {
+    return isLiveDay(day) ? day : gameDay();
   }
 
   async ensureCleanup() {
@@ -234,35 +278,54 @@ export class Social {
 
   /** { action: 'subscribe' | 'unsubscribe', endpoint }. The service worker knows the player's language. */
   async pushRequest(req) {
-    const { action, endpoint } = await req.json();
+    const { action, endpoint, pub, tz, weekly, daily } = await req.json();
     if (!isPushEndpoint(endpoint)) return Response.json({ error: 'invalid endpoint' }, { status: 400 });
     if (action === 'unsubscribe') {
       this.q(`DELETE FROM push_subs WHERE endpoint = ?`, endpoint);
       return new Response(null, { status: 204 });
     }
+    if (action === 'kind') return Response.json({ kind: this.q(`SELECT last_kind FROM push_subs WHERE endpoint = ?`, endpoint)[0]?.last_kind ?? 'week' });
     if (action !== 'subscribe') return Response.json({ error: 'invalid request' }, { status: 400 });
     const known = this.q(`SELECT 1 FROM push_subs WHERE endpoint = ?`, endpoint).length > 0;
     if (!known && this.q(`SELECT COUNT(*) AS n FROM push_subs`)[0].n >= MAX_PUSH_SUBS) return Response.json({ error: 'full' }, { status: 503 });
-    this.q(`INSERT OR IGNORE INTO push_subs (endpoint, at) VALUES (?, ?)`, endpoint, Date.now());
+    // An older app sends the endpoint alone: the Monday reminder, on the server's calendar.
+    this.q(
+      `INSERT INTO push_subs (endpoint, at, pub, tz, weekly, daily) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(endpoint) DO UPDATE SET pub = excluded.pub, tz = excluded.tz, weekly = excluded.weekly, daily = excluded.daily`,
+      endpoint, Date.now(), isPub(pub) ? pub : null, isTimeZone(tz) ? tz : null, weekly === false ? 0 : 1, daily === true ? 1 : 0,
+    );
     return new Response(null, { status: 204 });
   }
 
   /**
-   * Monday's reminder, once per week. The cron fires late on Sunday UTC at both possible offsets,
-   * so it only acts once the game timezone has reached Monday. Returns how many were sent.
+   * Reminders, from an hourly cron, each on the subscriber's own clock. Returns how many were sent.
+   * Weekly: once their Monday has begun. Daily: at DAILY_HOUR, only to a player who opened yesterday's safe
+   * and not yet today's, so it is sent while a streak is at stake and never to someone who has moved on.
+   * A push carries no text, so the service worker asks which kind it was (`kind`). Neither outlives the part
+   * of the day it is about (TTL): a reminder delivered the next morning would be wrong.
    */
-  async pushWeek(now = Date.now(), fetchFn = fetch) {
-    const monday = new Date(`${gameDay(now)}T00:00:00Z`).getUTCDay() === 1;
-    const week = gameWeek(now);
-    if (!monday || !this.env?.VAPID_KEY || this.q(`SELECT v FROM kv WHERE k = 'pushed'`)[0]?.v === week) return 0;
-    this.q(`INSERT INTO kv (k, v) VALUES ('pushed', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`, week);
+  async pushTick(now = Date.now(), fetchFn = fetch) {
+    if (!this.env?.VAPID_KEY) return 0;
+    const legacyWeek = this.q(`SELECT v FROM kv WHERE k = 'pushed'`)[0]?.v; // sent before reminders were per subscriber
+    const due = [];
+    for (const s of this.q(`SELECT endpoint, pub, tz, weekly, daily, sent_week, sent_day FROM push_subs`)) {
+      const { day, hour } = clockIn(s.tz, now);
+      const week = isoWeek(day);
+      const monday = new Date(`${day}T00:00:00Z`).getUTCDay() === 1;
+      if (s.weekly && monday && hour < 12 && (s.sent_week ?? legacyWeek) !== week) {
+        this.q(`UPDATE push_subs SET sent_week = ?, last_kind = 'week' WHERE endpoint = ?`, week, s.endpoint);
+        due.push({ endpoint: s.endpoint, ttl: (12 - hour) * 3600 });
+      } else if (s.daily && s.pub && hour === DAILY_HOUR && s.sent_day !== day && this.streakAtStake(s.pub, day)) {
+        this.q(`UPDATE push_subs SET sent_day = ?, last_kind = 'day' WHERE endpoint = ?`, day, s.endpoint);
+        due.push({ endpoint: s.endpoint, ttl: (24 - DAILY_HOUR - 1) * 3600 });
+      }
+    }
     const jwk = JSON.parse(this.env.VAPID_KEY);
-    const subs = this.q(`SELECT endpoint FROM push_subs`);
     let sent = 0;
-    for (let i = 0; i < subs.length; i += PUSH_BATCH) {
-      const results = await Promise.allSettled(subs.slice(i, i + PUSH_BATCH).map(s => sendPush(s.endpoint, jwk, PUSH_SUBJECT, fetchFn)));
+    for (let i = 0; i < due.length; i += PUSH_BATCH) {
+      const results = await Promise.allSettled(due.slice(i, i + PUSH_BATCH).map(d => sendPush(d.endpoint, jwk, PUSH_SUBJECT, fetchFn, d.ttl)));
       results.forEach((r, k) => {
-        if (r.status === 'fulfilled' && (r.value === 404 || r.value === 410)) this.q(`DELETE FROM push_subs WHERE endpoint = ?`, subs[i + k].endpoint);
+        if (r.status === 'fulfilled' && (r.value === 404 || r.value === 410)) this.q(`DELETE FROM push_subs WHERE endpoint = ?`, due[i + k].endpoint);
         else if (r.status === 'fulfilled' && r.value < 300) sent++;
         else console.error('Push failed:', r.status === 'fulfilled' ? r.value : r.reason);
       });
@@ -270,14 +333,20 @@ export class Social {
     return sent;
   }
 
+  /** Played yesterday, not yet today: one more missed day ends the streak. */
+  streakAtStake(pub, day) {
+    return this.q(`SELECT last FROM seen WHERE pub = ?`, pub)[0]?.last === shiftDay(day, -1);
+  }
+
   /** Internal weekly API: { action: 'view' | 'guess', pub, name, week, guess }. */
   async weekRequest(req) {
-    const { action, pub, name, week, guess, pad } = await req.json();
+    const { action, pub, name, week, guess, pad, day } = await req.json();
+    const today = this.dayOf(day); // the player's own date: their week and their daily ration follow it
     await this.ensureCleanup();
     // Just looking creates no player row; the first try does.
-    if (action === 'view') return Response.json(await this.weekly.view(pub));
+    if (action === 'view') return Response.json(await this.weekly.view(pub, isoWeek(today), today));
     this.touch(pub, name);
-    const { status, body } = await this.weekly.guess(pub, week, guess, Date.now(), pad);
+    const { status, body } = await this.weekly.guess(pub, week, guess, Date.now(), pad, today);
     if (status === 200) this.notify(this.related(pub));
     return Response.json(body, { status });
   }
@@ -353,15 +422,20 @@ export class Social {
     if (pathname === '/transfer' && req.method === 'POST') return this.transferRequest(req);
     if (pathname === '/week' && req.method === 'POST') return this.weekRequest(req);
     if (pathname === '/push' && req.method === 'POST') return this.pushRequest(req);
-    if (pathname === '/top' && req.method === 'POST') return Response.json(this.top((await req.json()).pub));
-    if (pathname === '/push-week' && req.method === 'POST') return Response.json({ sent: await this.pushWeek() });
+    if (pathname === '/top' && req.method === 'POST') {
+      const { pub, day } = await req.json();
+      return Response.json(this.top(pub, day));
+    }
+    if (pathname === '/stats') return Response.json(this.retention());
+    if (pathname === '/push-tick' && req.method === 'POST') return Response.json({ sent: await this.pushTick() });
     // Internal: a guess scored by the Worker.
     if (pathname === '/guess' && req.method === 'POST') {
       const event = await req.json();
-      this.recordGuess(event);
+      const day = event.day ?? gameDay(event.at);
+      this.recordGuess(event, day);
       await this.ensureCleanup();
       this.notify(this.related(event.pub));
-      return Response.json({ rank: event.hits === 5 ? this.rankOf(event.pub, gameDay(event.at)) : null });
+      return Response.json({ rank: event.hits === 5 ? this.rankOf(event.pub, day) : null });
     }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
     const [client, server] = Object.values(new WebSocketPair());
@@ -370,7 +444,7 @@ export class Social {
   }
 
   // Client messages (all but hello need a prior hello on the socket):
-  //   { type: 'hello', player, name, pad }  identify, set nickname, report notepad use
+  //   { type: 'hello', player, name, pad, day }  identify, set nickname, report notepad use and the player's date
   //   { type: 'request', to } | { type: 'accept', from } | { type: 'reject', from }
   //   { type: 'cancel', to }  | { type: 'unfriend', pub } | { type: 'pad' }
   async webSocketMessage(ws, raw) {
@@ -383,18 +457,19 @@ export class Social {
     if (msg.type === 'hello') {
       if (!isPlayer(msg.player)) return;
       const pub = await publicId(msg.player);
-      ws.serializeAttachment({ pub });
+      const day = isLiveDay(msg.day) ? msg.day : undefined;
+      ws.serializeAttachment({ pub, day });
       this.touch(pub, cleanName(msg.name));
-      if (msg.pad === true) this.markPad(pub);
+      if (msg.pad === true) this.markPad(pub, this.dayOf(day));
       this.notify(this.related(pub));
       return;
     }
 
-    const { pub: me } = ws.deserializeAttachment() ?? {};
+    const { pub: me, day } = ws.deserializeAttachment() ?? {};
     if (!me) return;
     const other = msg.to ?? msg.from ?? msg.pub;
     if (msg.type === 'pad') {
-      this.markPad(me);
+      this.markPad(me, this.dayOf(day));
       this.notify(this.related(me));
       return;
     }

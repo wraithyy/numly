@@ -3,11 +3,47 @@
 export const LEN = 5;
 const DAY_MS = 864e5;
 
-/** One shared calendar for everyone: the server's clock in this timezone decides which safe is "today". */
+/**
+ * The daily safe changes at each player's own midnight; a date names the same code everywhere.
+ * GAME_TZ is the server's own calendar: the weekly game, clean-up, and anyone who does not say which day they are on.
+ */
 export const GAME_TZ = 'Europe/Prague';
 export const gameDay = (now = Date.now()) => new Date(now).toLocaleDateString('sv', { timeZone: GAME_TZ });
 
-/** Milliseconds until the next safe, i.e. midnight in GAME_TZ. */
+/** The calendar date on this device: the day its player is on. */
+export const localDay = (now = new Date()) => new Date(now).toLocaleDateString('sv');
+/** Milliseconds until this device's midnight, when the next daily safe arrives. */
+export function msUntilLocalMidnight(now = new Date()) {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d;
+}
+
+/** Every date that is "today" somewhere right now, oldest first: timezones run from UTC-12 to UTC+14. */
+export function liveDays(now = Date.now()) {
+  const utc = ms => new Date(ms).toISOString().slice(0, 10);
+  const days = [];
+  for (let day = utc(now - 12 * 3600e3); day <= utc(now + 14 * 3600e3); day = shiftDay(day, 1)) days.push(day);
+  return days;
+}
+export const isLiveDay = (day, now = Date.now()) => liveDays(now).includes(day);
+
+/** The date and hour on the wall clock of `tz` (an IANA name); GAME_TZ when it is missing. */
+export function clockIn(tz, now = Date.now()) {
+  const wall = new Date(now).toLocaleString('sv', { timeZone: tz || GAME_TZ }); // "2026-12-07 19:05:00"
+  return { day: wall.slice(0, 10), hour: Number(wall.slice(11, 13)) };
+}
+/** A timezone name the runtime knows, as a browser reports it. */
+export function isTimeZone(tz) {
+  if (typeof tz !== 'string' || tz.length > 64) return false;
+  try {
+    new Date(0).toLocaleString('sv', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Milliseconds until midnight in GAME_TZ. */
 export function msUntilNextDay(now = Date.now()) {
   // A Date whose local fields read as wall-clock time in GAME_TZ; good enough for a countdown.
   const wall = new Date(new Date(now).toLocaleString('en-US', { timeZone: GAME_TZ }));

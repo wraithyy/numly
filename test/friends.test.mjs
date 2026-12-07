@@ -26,3 +26,11 @@ test('ranking: solved by fewest tries then time, then players still trying', () 
   ];
   assert.deepEqual(rows.sort(compareRows).map(r => r.name), ['early', 'late', 'slow', 'busy', 'idle']);
 });
+
+test('equal tries: the quicker solve ranks first, not whoever lives further east', () => {
+  const rows = [
+    { name: 'prague', tries: 3, solved: true, firstAt: 1000, solvedAt: 1060 },
+    { name: 'auckland', tries: 3, solved: true, firstAt: 100, solvedAt: 400 },
+  ];
+  assert.deepEqual(rows.sort(compareRows).map(r => r.name), ['prague', 'auckland']);
+});

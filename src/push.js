@@ -32,11 +32,11 @@ export async function vapidAuth(endpoint, jwk, subject, now = Date.now()) {
   return `vapid t=${unsigned}.${b64url(sig)}, k=${publicKeyOf(jwk)}`;
 }
 
-/** Sends an empty push; returns the push service's status (404/410: the subscription is gone). */
-export async function sendPush(endpoint, jwk, subject, fetchFn = fetch) {
+/** Sends an empty push the service keeps for `ttl` seconds; returns its status (404/410: the subscription is gone). */
+export async function sendPush(endpoint, jwk, subject, fetchFn = fetch, ttl = 24 * 3600) {
   const res = await fetchFn(endpoint, {
     method: 'POST',
-    headers: { TTL: String(24 * 3600), Urgency: 'normal', Authorization: await vapidAuth(endpoint, jwk, subject) },
+    headers: { TTL: String(ttl), Urgency: 'normal', Authorization: await vapidAuth(endpoint, jwk, subject) },
   });
   return res.status;
 }

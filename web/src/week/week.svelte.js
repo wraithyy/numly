@@ -1,6 +1,6 @@
 // Weekly game state. The server holds everything (tries, limits, the code); this mirrors its view
 // and runs the reveal. Tries are stored server-side, so the week continues on any device.
-import { gameDay, msUntilNextDay } from '../../../shared/logic.js';
+import { localDay, msUntilLocalMidnight } from '../../../shared/logic.js';
 import { restartAnimation, vibrate } from '../lib/dom.js';
 import { payoff, winSequence } from '../lib/reveal.js';
 import { load, store } from '../lib/storage.js';
@@ -43,7 +43,7 @@ async function api(body) {
   const res = await fetch('/api/week', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ player, name: friends.name || undefined, pad: wk.padUsed, ...body }),
+    body: JSON.stringify({ player, name: friends.name || undefined, pad: wk.padUsed, day: localDay(), ...body }),
   });
   const data = await res.json();
   return { ok: res.ok, status: res.status, data };
@@ -250,10 +250,10 @@ async function win(view, code) {
   }, 900);
 }
 
-/** Milliseconds until Monday 00:00 in the game timezone. Off by an hour across a DST switch; fine for a countdown. */
-export function msUntilNextWeek(now = Date.now()) {
-  const dow = (new Date(`${gameDay(now)}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
-  return msUntilNextDay(now) + (6 - dow) * 864e5;
+/** Milliseconds until Monday 00:00 on this device. Off by an hour across a DST switch; fine for a countdown. */
+export function msUntilNextWeek(now = new Date()) {
+  const dow = (new Date(now).getDay() + 6) % 7; // Monday = 0
+  return msUntilLocalMidnight(now) + (6 - dow) * 864e5;
 }
 
 export const weekDone = week => load(weekDoneKey(week), false);

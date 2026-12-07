@@ -1,6 +1,6 @@
 // Numly API. The daily code is derived from a server-only secret, so it never ships to the browser;
 // clients only ever learn how many digits of a guess are in the right place.
-import { LEN, RULES, archiveDays, ruleOf, scoreOf, gameDay } from '../shared/logic.js';
+import { LEN, RULES, archiveDays, isLiveDay, liveDays, ruleOf, scoreOf, gameDay } from '../shared/logic.js';
 import { cleanName, isPlayer, isPub, publicId } from '../shared/friends.js';
 import { publicKeyOf } from './push.js';
 import { normalizeCode } from '../shared/transfer.js';
@@ -42,14 +42,18 @@ async function handleGuess(req, env) {
   } catch {
     return json({ error: 'invalid json' }, 400);
   }
-  const { day, guess, player, name, pad } = body ?? {};
+  const { day, guess, player, name, pad, archive } = body ?? {};
   if (typeof guess !== 'string' || !/^\d{5}$/.test(guess)) return json({ error: 'guess must be 5 digits' }, 400);
 
-  // The server's clock decides the day, so moving the phone's date forward cannot unlock tomorrow's safe.
-  // Past days come from the archive: playable, but friends only ever see today.
-  const today = gameDay();
-  const archived = day !== today && archiveDays(today).includes(day);
-  if (day !== today && !archived) return json({ error: 'wrong day', day: today }, 409);
+  // Each player is on their own calendar date, so a day is live while it is today anywhere on Earth;
+  // a phone's clock moved further ahead than that unlocks nothing.
+  // Past days come from the archive: playable, but friends only ever see the day a player is on.
+  const now = Date.now();
+  const live = isLiveDay(day, now);
+  const replayable = live || archiveDays(liveDays(now).at(-1)).includes(day);
+  if (!replayable) return json({ error: 'wrong day', day: gameDay(now) }, 409);
+  // Yesterday stays live for the far side of the world, so the app says when it opened a day from the archive.
+  const archived = !live || archive === true;
 
   // The browser blocks these before asking; refusing here keeps a jewel from being won with an impossible guess.
   const rule = ruleOf(day);
@@ -66,7 +70,8 @@ async function handleGuess(req, env) {
       pad: pad === true,
       hits,
       guess,
-      at: Date.now(),
+      day,
+      at: now,
     };
     try {
       const res = await social(env).fetch('https://social/guess', { method: 'POST', body: JSON.stringify(event) });
@@ -88,12 +93,12 @@ async function handleWeek(req, env) {
   } catch {
     return json({ error: 'invalid json' }, 400);
   }
-  const { action, player, name, week, guess, pad } = body ?? {};
+  const { action, player, name, week, guess, pad, day } = body ?? {};
   if (!isPlayer(player)) return json({ error: 'invalid player' }, 400);
   if (action !== 'view' && action !== 'guess') return json({ error: 'invalid action' }, 400);
   if (action === 'guess' && (typeof guess !== 'string' || typeof week !== 'string')) return json({ error: 'invalid guess' }, 400);
 
-  const forward = { action, pub: await publicId(player), name: cleanName(name) || undefined, week, guess, pad: pad === true };
+  const forward = { action, pub: await publicId(player), name: cleanName(name) || undefined, week, guess, pad: pad === true, day: isLiveDay(day) ? day : undefined };
   const res = await social(env).fetch('https://social/week', { method: 'POST', body: JSON.stringify(forward) });
   return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
@@ -101,14 +106,14 @@ async function handleWeek(req, env) {
 // Public leaderboards for today and this week, with the asking player's own position.
 async function handleTop(req, env) {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
-  let pub;
+  let pub, day;
   try {
-    ({ pub } = await req.json());
+    ({ pub, day } = await req.json());
   } catch {
     return json({ error: 'invalid json' }, 400);
   }
   if (!isPub(pub)) return json({ error: 'invalid player' }, 400);
-  const res = await social(env).fetch('https://social/top', { method: 'POST', body: JSON.stringify({ pub }) });
+  const res = await social(env).fetch('https://social/top', { method: 'POST', body: JSON.stringify({ pub, day: isLiveDay(day) ? day : gameDay() }) });
   return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
 
@@ -137,7 +142,7 @@ async function handleTransfer(req, env) {
   return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
 
-// Weekly reminders. GET: the key a browser subscribes with; POST: { action, endpoint }.
+// Reminders. GET: the key a browser subscribes with; POST: { action, endpoint, player, tz, weekly, daily }.
 async function handlePush(req, env) {
   if (!env.VAPID_KEY) return json({ error: 'push not configured' }, 503);
   if (req.method === 'GET') return json({ key: publicKeyOf(JSON.parse(env.VAPID_KEY)) });
@@ -148,8 +153,16 @@ async function handlePush(req, env) {
   } catch {
     return json({ error: 'invalid json' }, 400);
   }
-  const { action, endpoint } = body ?? {};
-  return social(env).fetch('https://social/push', { method: 'POST', body: JSON.stringify({ action, endpoint }) });
+  const { action, endpoint, player, tz, weekly, daily } = body ?? {};
+  // The daily reminder is about one player's streak, so their public id travels with the subscription.
+  const pub = isPlayer(player) ? await publicId(player) : undefined;
+  return social(env).fetch('https://social/push', { method: 'POST', body: JSON.stringify({ action, endpoint, pub, tz, weekly, daily }) });
+}
+
+// Daily players and return rate, for the owner only: `Authorization: Bearer <STATS_KEY>`. Without the secret set it does not exist.
+function handleStats(req, env) {
+  if (!env.STATS_KEY || req.headers.get('Authorization') !== `Bearer ${env.STATS_KEY}`) return json({ error: 'not found' }, 404);
+  return social(env).fetch('https://social/stats');
 }
 
 // Live friends feed and friend requests over one WebSocket.
@@ -167,10 +180,11 @@ export default {
     if (pathname === '/api/push') return handlePush(req, env);
     if (pathname === '/api/transfer') return handleTransfer(req, env);
     if (pathname === '/api/top') return handleTop(req, env);
+    if (pathname === '/api/stats') return handleStats(req, env);
     return env.ASSETS.fetch(req);
   },
-  // Cron, late on Sunday UTC: the Durable Object sends Monday's reminder once the game timezone is there.
+  // Hourly cron: the Durable Object sends each reminder when it is due on its subscriber's own clock.
   scheduled(event, env, ctx) {
-    ctx.waitUntil(social(env).fetch('https://social/push-week', { method: 'POST' }));
+    ctx.waitUntil(social(env).fetch('https://social/push-tick', { method: 'POST' }));
   },
 };

@@ -19,7 +19,7 @@ Built with Svelte 5 and Vite on Cloudflare Workers with a Durable Object; game r
 - **Streaks, statistics and a shareable result.**
 - **Archive:** replay any safe from the last 30 days. Archive games never count toward the streak or stats, and friends only see today.
 - **Weekly game** on `/week`: every ISO week draws one safe type and up to two modifiers, the same for everyone. See below.
-- **Monday reminders:** an optional Web Push notification when a new weekly safe starts (on iOS, from the installed app).
+- **Reminders:** optional Web Push notifications (on iOS, from the installed app). One on Monday when a new weekly safe starts, one at 19:00 when yesterday's safe was opened and today's is not, so a streak is at stake. Both follow the player's own clock.
 - **Mutual friends, live:** share your personal link; whoever opens it sends a friend request you accept or decline. Friends see each other's tries live, counted by the server from real guesses rather than self-reported. No accounts needed.
 - **Move to another device:** from the stats, a one-time code (valid 10 minutes, rate-limited per address) carries the whole profile, including the player id, so friends and the weekly game come along. The new device always confirms first and keeps a backup of what it replaces.
 - **Installable PWA that works offline:** history, stats and the notepad work without a connection; guesses need the server.
@@ -45,7 +45,7 @@ The week never locks: tries are **rationed per day** (big safe 10, wall 8, heist
 The browser never sees the code. A Cloudflare Worker derives it as
 `HMAC-SHA256(SECRET, date)`, so it is identical for every player and unguessable without the secret.
 For each guess the Worker answers only with the number of hits.
-The day is decided by the server's clock in `Europe/Prague`, so moving a device's date forward cannot unlock tomorrow's safe early.
+The daily safe changes at each player's own midnight, and a date names the same code everywhere. The server accepts a day while it is today in some timezone (UTC-12 to UTC+14), so a device's clock moved further ahead unlocks nothing. The weekly game follows the same local calendar: a week opens at the player's own Monday, and the daily ration resets at their midnight.
 
 ```
 web/                  Svelte 5 app (Vite)
@@ -84,7 +84,8 @@ To try a particular weekly safe locally, pin it in `.dev.vars`: `WEEK_SPEC={"typ
 
 ```sh
 npx wrangler secret put SECRET      # once
-npx wrangler secret put VAPID_KEY   # once: a P-256 private key as JWK, for the Monday reminders
+npx wrangler secret put VAPID_KEY   # once: a P-256 private key as JWK, for the reminders
+npx wrangler secret put STATS_KEY   # optional: a long random string that unlocks /api/stats (daily players and return rate)
 npm run deploy
 ```
 

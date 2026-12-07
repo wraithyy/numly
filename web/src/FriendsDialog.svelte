@@ -1,8 +1,8 @@
 <script>
   import { ui } from './lib/app.svelte.js';
   import { clockText, solveTime } from '../../shared/week.js';
-  import { gameDay, goalHue, goalOf } from '../../shared/logic.js';
-  const goal = goalOf(gameDay());
+  import { goalHue, goalOf, localDay } from '../../shared/logic.js';
+  const goal = goalOf(localDay());
   const hue = goalHue(goal);
   import { friends, setName, accept, reject, cancel, unfriend, friendLink, requestFrom, refresh } from './lib/friends.svelte.js';
 
@@ -31,7 +31,7 @@
   async function loadTop() {
     if (!friends.myPub) return;
     try {
-      const res = await fetch('/api/top', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pub: friends.myPub }) });
+      const res = await fetch('/api/top', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pub: friends.myPub, day: localDay() }) });
       top = res.ok ? await res.json() : null;
     } catch (err) {
       console.error('Leaderboard request failed:', err);

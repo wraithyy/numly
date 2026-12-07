@@ -1,12 +1,18 @@
-// Monday reminders for the weekly game. Needs the service worker (production builds only) and,
-// on iOS, the installed app. The language lives in a cache the service worker can read.
-import { ui } from './app.svelte.js';
+// Reminders: Monday's for the weekly game and an evening one for the daily streak. One push subscription
+// carries both; which of them are on is kept here and sent along with it. Needs the service worker
+// (production builds only) and, on iOS, the installed app. The language lives in a cache the service worker can read.
+import { player, ui } from './app.svelte.js';
+import { load, store } from './storage.js';
 
-export const push = $state({ ready: false, on: false, denied: false, busy: false });
+const PREFS_KEY = 'numly-push';
+export const push = $state({ ready: false, weekly: false, daily: false, denied: false, busy: false });
 
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const registration = () => navigator.serviceWorker.getRegistration();
 const api = body => fetch('/api/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+/** The subscription with everything the server needs to time a reminder: whose streak, which timezone, which kinds. */
+const subscribe = (endpoint, { weekly, daily }) =>
+  api({ action: 'subscribe', endpoint, player, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, weekly, daily });
 
 async function saveLang(lang) {
   if (!('caches' in window)) return;
@@ -18,52 +24,63 @@ async function saveLang(lang) {
 }
 
 let serverKey = null;
+let started = false;
 
 export async function initPush() {
-  if (!supported() || !(await registration())) return;
+  if (started || !supported() || !(await registration())) return;
+  started = true;
   try {
     const res = await fetch('/api/push');
     if (!res.ok) return; // reminders not configured on this server
     serverKey = (await res.json()).key;
   } catch {
+    started = false;
     return; // offline: no toggle until the next visit
   }
   const sub = await (await registration()).pushManager.getSubscription();
-  Object.assign(push, { ready: true, on: Boolean(sub), denied: Notification.permission === 'denied' });
+  // A subscription from before the daily reminder existed is a weekly one.
+  const prefs = sub ? load(PREFS_KEY, { weekly: true, daily: false }) : { weekly: false, daily: false };
+  Object.assign(push, { ready: true, ...prefs, denied: Notification.permission === 'denied' });
+  // Keeps the timezone current after a trip, and tells the server who an older subscription belongs to.
+  if (sub) subscribe(sub.endpoint, prefs).catch(err => console.error('Refreshing the reminder failed:', err));
 }
 
 // While reminders are on, the service worker follows every language switch.
 $effect.root(() => {
   $effect(() => {
-    if (push.on) saveLang(ui.lang);
+    if (push.weekly || push.daily) saveLang(ui.lang);
   });
 });
 
-export async function togglePush() {
+/** Switches one reminder ('weekly' | 'daily'); the subscription goes away with the last of them. */
+export async function togglePush(kind) {
   if (push.busy) return;
   push.busy = true;
+  const next = { weekly: push.weekly, daily: push.daily, [kind]: !push[kind] };
   try {
     const reg = await registration();
     const current = await reg.pushManager.getSubscription();
-    if (current) {
-      await api({ action: 'unsubscribe', endpoint: current.endpoint });
-      await current.unsubscribe();
-      push.on = false;
-      return;
+    if (!next.weekly && !next.daily) {
+      if (current) {
+        await api({ action: 'unsubscribe', endpoint: current.endpoint });
+        await current.unsubscribe();
+      }
+    } else {
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') {
+        push.denied = Notification.permission === 'denied';
+        return;
+      }
+      const applicationServerKey = Uint8Array.from(atob(serverKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const sub = current ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey }));
+      const res = await subscribe(sub.endpoint, next);
+      if (!res.ok) {
+        if (!current) await sub.unsubscribe();
+        throw new Error(`subscribe failed: HTTP ${res.status}`);
+      }
     }
-    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-    if (permission !== 'granted') {
-      push.denied = Notification.permission === 'denied';
-      return;
-    }
-    const applicationServerKey = Uint8Array.from(atob(serverKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
-    const res = await api({ action: 'subscribe', endpoint: sub.endpoint });
-    if (!res.ok) {
-      await sub.unsubscribe();
-      throw new Error(`subscribe failed: HTTP ${res.status}`);
-    }
-    push.on = true;
+    Object.assign(push, next);
+    store(PREFS_KEY, next);
   } catch (err) {
     console.error('Reminder toggle failed:', err);
   } finally {

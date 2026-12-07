@@ -11,7 +11,8 @@
   import { LEN, streakNow } from '../../../shared/logic.js';
   import { ui } from '../lib/app.svelte.js';
   import { load } from '../lib/storage.js';
-  import { gameWeek } from '../../../shared/week.js';
+  import WeekPush from '../week/WeekPush.svelte';
+  import { localWeek } from '../../../shared/week.js';
   import { weekDone } from '../week/week.svelte.js';
   import { startFriends, guessInfo, markPad } from '../lib/friends.svelte.js';
   import { game, refs, today, dayNo, archived, won, fillFrom, submit, connectFriends, rule, goal, gemHue } from './game.svelte.js';
@@ -53,7 +54,9 @@
   <Header
     meta={ui.t(archived ? 'archiveMeta' : 'meta', { d: dayNo })}
     streak={streakNow(game.stats, today)}
-    nav={archived ? { href: '/', label: ui.t('backToday') } : { href: '/week', label: ui.t('weekBtn'), dot: !weekDone(gameWeek()) }}
+    here="day"
+    {archived}
+    weekDot={!weekDone(localWeek())}
     onFriends={() => friendsDlg.show()}
     onHelp={() => help.show()}
     onStats={() => stats.show()}
@@ -69,6 +72,7 @@
   {#if game.guesses.length && !won()}<div class="logbar"><HideCode /></div>{/if}
   <Log />
   <Notepad />
+  {#if !archived}<WeekPush kind="daily" />{/if}
 </main>
 
 <HelpDialog bind:this={help} />

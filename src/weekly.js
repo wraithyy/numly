@@ -107,13 +107,12 @@ export class Weekly {
     return { solved, todayLeft: Math.max(0, spec.perDay - all.filter(t => t.day === today).length) };
   }
 
-  /** Returns { status, body }. 409: another week or already solved; 429: out of tries for today. */
-  async guess(pub, week, guess, now = Date.now(), pad = false) {
-    const current = gameWeek(now);
+  /** `today` is the player's own date. Returns { status, body }. 409: another week or already solved; 429: out of tries for today. */
+  async guess(pub, week, guess, now = Date.now(), pad = false, today = gameDay(now)) {
+    const current = isoWeek(today);
     if (week !== current) return { status: 409, body: { error: 'wrong week', week: current } };
     const { spec, secret } = await this.game(week);
     if (!isGuess(spec, guess)) return { status: 400, body: { error: 'invalid guess' } };
-    const today = gameDay(now);
     const limits = this.limits(spec, week, pub, today);
     if (limits.solved) return { status: 409, body: { error: 'solved' } };
     if (limits.todayLeft === 0) return { status: 429, body: { error: 'no tries left', ...limits } };

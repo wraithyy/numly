@@ -3,16 +3,18 @@
   import { ui } from '../lib/app.svelte.js';
   import { push, initPush, togglePush } from '../lib/push.svelte.js';
 
+  /** kind: 'weekly' (Monday, the new weekly safe) or 'daily' (evening, a streak about to end). */
+  let { kind = 'weekly' } = $props();
   const t = $derived(ui.t);
   onMount(initPush);
 </script>
 
 {#if push.ready}
   <section class="weekpush">
-    {#if push.denied && !push.on}
+    {#if push.denied && !push[kind]}
       <p class="note">{t('pushDenied')}</p>
     {:else}
-      <button class="toggle" aria-pressed={push.on} disabled={push.busy} onclick={togglePush}><span class="sw"></span><span>{t('pushToggle')}</span></button>
+      <button class="toggle" aria-pressed={push[kind]} disabled={push.busy} onclick={() => togglePush(kind)}><span class="sw"></span><span>{t(kind === 'daily' ? 'pushDaily' : 'pushToggle')}</span></button>
     {/if}
   </section>
 {/if}

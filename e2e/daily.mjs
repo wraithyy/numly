@@ -90,7 +90,7 @@ export async function archive({ base }) {
     await sleep(1800);
     check('archive day opens', (await p.ev('location.search')) === `?day=${solvedDay}` && (await p.text('.meta')).startsWith('Archiv'));
     check('archive door open, no countdown', await p.ev(`document.getElementById('door').classList.contains('open') && !document.querySelector('.next')`));
-    check('back link to today', (await p.ev(`document.querySelector('#navBtn').getAttribute('href')`)) === '/');
+    check('back link to today', await p.ev(`(el => el.getAttribute('href') === '/' && !el.hasAttribute('aria-current'))(document.querySelector('#tabDay'))`));
     check('no overflow at 390px', (await p.ev('document.documentElement.scrollWidth')) === 390);
     check('no page errors', !p.errors.length, p.errors.join(' | '));
   } finally {
@@ -118,7 +118,7 @@ export async function friends({ base }) {
     check('friends on both sides', (await rows(ann)).some(r => r.includes('Bob')) && (await rows(bob)).some(r => r.includes('Ann')));
 
     await bob.ev(`document.getElementById('friends').close(); document.getElementById('padBtn').click(); document.querySelector('.pad dialog .btn.gold').click()`);
-    await bob.type('12345', 3000);
+    await bob.type('11234', 3000);
     check('Ann sees Bob play live, with the notepad tag', (await rows(ann)).some(r => r.includes('Bob') && r.includes('blok')), JSON.stringify(await rows(ann)));
     await ann.ev(`[...document.querySelectorAll('#friendRanks .x')].find(x => !x.hidden).click()`);
     await sleep(1200);
@@ -130,7 +130,10 @@ export async function friends({ base }) {
   }
 }
 
-/** Both play first and become friends afterwards: each must see the other's game so far. */
+/**
+ * Both play first and become friends afterwards: each must see the other's game so far.
+ * The guesses obey every rule of the day (no zero, a repeated digit, different ends), so this passes on any date.
+ */
 export async function friendsLate({ base }) {
   const ann = await browser(base, 9307);
   const bob = await browser(base, 9308);
@@ -138,9 +141,9 @@ export async function friendsLate({ base }) {
   try {
     await ann.reset('Ann');
     await bob.reset('Bob');
-    await ann.type('12345', 3000);
-    await ann.type('67890', 3000);
-    await bob.type('11111', 3000);
+    await ann.type('11234', 3000);
+    await ann.type('56778', 3000);
+    await bob.type('11112', 3000);
     // Bob plays in an installed app, so he pastes Ann's link instead of opening it.
     await bob.ev(`document.getElementById('friendsBtn').click()`);
     await sleep(300);

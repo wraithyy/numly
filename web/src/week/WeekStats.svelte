@@ -1,6 +1,6 @@
 <script>
   import { ui } from '../lib/app.svelte.js';
-  import { WEEK_BUCKETS, gameWeek, weekBucket, weekStreakNow } from '../../../shared/week.js';
+  import { WEEK_BUCKETS, localWeek, weekBucket, weekStreakNow } from '../../../shared/week.js';
   import { wk } from './week.svelte.js';
   import { transfer } from '../lib/transfer.svelte.js';
 
@@ -15,7 +15,7 @@
   <h2>{t('weekStatsTitle')}</h2>
   <div class="tiles">
     <div><b>{wk.stats.won}</b><span>{t('sWeeks')}</span></div>
-    <div><b>{weekStreakNow(wk.stats, gameWeek())}</b><span>{t('sStreak')}</span></div>
+    <div><b>{weekStreakNow(wk.stats, localWeek())}</b><span>{t('sStreak')}</span></div>
     <div><b>{wk.stats.best}</b><span>{t('sBest')}</span></div>
   </div>
   <div class="hist">

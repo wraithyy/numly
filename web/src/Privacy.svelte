@@ -24,10 +24,11 @@
     <ul>
       <li><b>Zkrácený otisk (hash) ID hráče</b>, nikdy ne ID samotné, a přezdívka, pokud si ji nastavíte. Zůstávají, dokud nepožádáte o smazání.</li>
       <li><b>Denní výsledky</b> (počet pokusů, vyřešeno, použití poznámkového bloku, čas): 3 dny. Slouží pro přátele a pro pořadí mezi hráči.</li>
+      <li><b>První a poslední den, kdy jste hráli</b>, u otisku ID hráče. Z nich se počítá jen souhrn: kolik hráčů hraje a kolik se jich vrací. Zůstávají, dokud nepožádáte o smazání.</li>
       <li><b>Týdenní pokusy</b>: 3 týdny.</li>
       <li><b>Přátelé a žádosti o přátelství</b>: dokud je nezrušíte.</li>
       <li><b>Veřejný žebříček</b>: kdo otevře denní nebo týdenní trezor mezi prvními deseti, toho přezdívku (nebo „anonym“) a počet pokusů uvidí všichni hráči. Nic dalšího se v něm neukazuje.</li>
-      <li><b>Adresa pro připomenutí</b> od služby push vašeho prohlížeče, jen pokud připomenutí zapnete: dokud je nevypnete.</li>
+      <li><b>Adresa pro připomenutí</b> od služby push vašeho prohlížeče, jen pokud připomenutí zapnete: dokud je nevypnete. K ní se ukládá otisk ID hráče a časové pásmo, aby připomenutí přišlo ve správnou hodinu a jen tehdy, když dnešní trezor ještě nemáte otevřený.</li>
       <li><b>Přenos profilu</b>: kopie profilu včetně ID hráče, nejdéle 10 minut nebo do použití kódu. Pro ochranu před zneužitím se po dobu jedné minuty v paměti počítají pokusy podle IP adresy.</li>
     </ul>
 
@@ -55,10 +56,11 @@
     <ul>
       <li><b>A shortened hash of your player id</b>, never the id itself, and your nickname if you set one. Kept until you ask for deletion.</li>
       <li><b>Daily results</b> (number of tries, solved, notepad use, time): 3 days. Used for friends and for the ranking among players.</li>
+      <li><b>The first and the latest day you played</b>, kept with the player ID hash. They only feed totals: how many people play and how many come back. Kept until you ask for deletion.</li>
       <li><b>Weekly tries</b>: 3 weeks.</li>
       <li><b>Friends and friend requests</b>: until you remove them.</li>
       <li><b>Public leaderboard</b>: if you are among the ten best to open the daily or weekly safe, every player sees your nickname (or "anonymous") and number of tries. Nothing else is shown there.</li>
-      <li><b>A reminder address</b> from your browser's push service, only if you turn reminders on: until you turn them off.</li>
+      <li><b>A reminder address</b> from your browser's push service, only if you turn reminders on: until you turn them off. The player ID hash and your timezone are kept with it, so a reminder arrives at the right hour and only while today's safe is still closed.</li>
       <li><b>Profile transfer</b>: a copy of your profile including the player id, for at most 10 minutes or until the code is used. To prevent abuse, attempts are counted in memory per IP address for one minute.</li>
     </ul>
 

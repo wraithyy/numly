@@ -1,6 +1,7 @@
 // Friends: nickname, mutual friend requests (via a personal ?f= link) and live results,
 // all over one WebSocket with automatic reconnects. The server is the source of truth.
 import { cleanName, isPub, publicId } from '../../../shared/friends.js';
+import { localDay } from '../../../shared/logic.js';
 import { load, store } from './storage.js';
 import { player, sfx } from './app.svelte.js';
 
@@ -80,7 +81,7 @@ function connect() {
   socket.onopen = () => {
     backoff = 1000;
     friends.status = 'on';
-    send({ type: 'hello', player, name: friends.name, pad: padUsed() });
+    send({ type: 'hello', player, name: friends.name, pad: padUsed(), day: localDay() });
     sendPendingInvite();
   };
   socket.onmessage = e => {
@@ -137,7 +138,7 @@ export function setName(raw) {
   friends.name = next;
   store('numly-name', next);
   sfx.key();
-  if (send({ type: 'hello', player, name: next, pad: padUsed() })) sendPendingInvite();
+  if (send({ type: 'hello', player, name: next, pad: padUsed(), day: localDay() })) sendPendingInvite();
   else connect();
   return true;
 }
@@ -175,7 +176,7 @@ export const unfriend = pub => send({ type: 'unfriend', pub });
 export function refresh() {
   if (!friends.name || !navigator.onLine) return;
   const before = lastMessage;
-  if (!send({ type: 'hello', player, name: friends.name, pad: padUsed() })) return connect();
+  if (!send({ type: 'hello', player, name: friends.name, pad: padUsed(), day: localDay() })) return connect();
   // The server answers a hello with the current state; silence means the socket is dead.
   setTimeout(() => { if (lastMessage === before) connect(); }, 3000);
 }

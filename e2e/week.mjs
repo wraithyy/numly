@@ -16,7 +16,7 @@ export async function big({ base, env }) {
     await bob.reset('Bob');
     await befriend(ann, bob, 'Ann');
     await ann.go('/');
-    check('daily header links to the week with a dot', await ann.ev(`!!document.querySelector('#navBtn[href="/week"] .dot')`));
+    check('daily header links to the week with a dot', await ann.ev(`!!document.querySelector('#tabWeek[href="/week"] .dot')`));
 
     await ann.go('/week');
     check('card shows the type and modifiers', (await ann.text('.weekcard h2')) === 'VELKÝ TREZOR' && (await ann.ev(`document.querySelectorAll('.mods li').length`)) === spec.mods.length);
@@ -50,7 +50,7 @@ export async function big({ base, env }) {
     const board = await bob.ev(`[...document.querySelectorAll('.weekboard .rank')].map(r => r.textContent.replace(/\\s+/g, ' ').trim())`);
     check('friend sees Ann first', board?.[0]?.includes('Ann') && board[0].includes('otevřeno · 2 · 0:') && board[0].includes('blok') === padAllowed(spec), JSON.stringify(board));
     await ann.go('/');
-    check('dot gone once solved', !(await ann.ev(`!!document.querySelector('#navBtn .dot')`)));
+    check('dot gone once solved', !(await ann.ev(`!!document.querySelector('#tabWeek .dot')`)));
     check('no page errors', !ann.errors.length && !bob.errors.length, [...ann.errors, ...bob.errors].join(' | '));
   } finally {
     ann.close();
@@ -172,6 +172,9 @@ export async function reminders({ base }) {
     await p.reset();
     await p.go('/week', 2500);
     check('reminder toggle shown', await p.ev(`!!document.querySelector('.weekpush .toggle')`));
+    await p.go('/', 2500);
+    check('daily game offers the evening reminder', (await p.text('.weekpush .toggle'))?.includes('VEČER'), await p.text('.weekpush .toggle'));
+    await p.go('/week', 2500);
     await p.send('ServiceWorker.enable');
     await sleep(500);
     const reg = registrations.find(r => !r.isDeleted);

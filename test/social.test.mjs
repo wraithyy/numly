@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Social } from '../src/social.js';
 import { fakeCtx } from './helpers/fake-ctx.mjs';
+import { shiftDay as shiftDayFrom } from '../shared/logic.js';
 
 const DAY = '2026-11-18';
 const A = 'aaaaaaaaaaaaaaaa';
@@ -78,8 +79,8 @@ test('guesses count tries until solved, the notepad flag sticks, results are per
   s.recordGuess({ pub: A, name: 'Annie', hits: 2, at: 4 }, DAY);
 
   const rows = s.state(A, DAY).rows;
-  assert.deepEqual(rows[0], { pub: B, name: 'Bob', tries: 2, solved: true, pad: true, solvedAt: 2, jewel: false });
-  assert.deepEqual(rows[1], { pub: A, name: 'Annie', tries: 1, solved: false, pad: false, solvedAt: null, jewel: false });
+  assert.deepEqual(rows[0], { pub: B, name: 'Bob', tries: 2, solved: true, pad: true, firstAt: 1, solvedAt: 2, jewel: false });
+  assert.deepEqual(rows[1], { pub: A, name: 'Annie', tries: 1, solved: false, pad: false, firstAt: 4, solvedAt: null, jewel: false });
   assert.equal(s.state(A, '2026-11-19').rows.every(r => r.tries === 0), true);
 });
 
@@ -124,9 +125,10 @@ test('results played before becoming friends show up once the request is accepte
 
 test('the daily top lists the best solvers of the day and the asking player\'s place', () => {
   const s = setup();
-  for (const [pub, tries, at] of [[A, 3, 30], [B, 2, 20], [C, 3, 10]]) {
+  // Ann and Cy both need three tries; Cy takes less time over them, so Cy ranks higher though Ann started later.
+  for (const [pub, tries, at, took] of [[A, 3, 30, 9], [B, 2, 20, 1], [C, 3, 10, 2]]) {
     for (let i = 1; i < tries; i++) s.recordGuess({ pub, hits: 1, at }, DAY);
-    s.recordGuess({ pub, hits: 5, at }, DAY);
+    s.recordGuess({ pub, hits: 5, at: at + took }, DAY);
   }
   s.recordGuess({ pub: 'dddddddddddddddd', hits: 2, at: 5 }, DAY);
   const { day } = s.top(A, DAY);
@@ -151,4 +153,46 @@ test('the server judges the jewel from the guesses it saw', async () => {
   assert.equal(rows[B].jewel, false);
   assert.equal(rows[B].tries, 8);
   assert.deepEqual(s.top(A, day).day.top.map(r => r.jewel), [true, false]);
+});
+
+test('retention: each cohort counts who came back, once per player per day', () => {
+  const s = new Social(fakeCtx());
+  const d = n => shiftDayFrom(DAY, n);
+  for (const pub of [A, B, C]) s.recordGuess({ pub, hits: 0, at: 0 }, d(0));
+  s.recordGuess({ pub: A, hits: 1, at: 1 }, d(0)); // a second try the same day counts nobody twice
+  s.recordGuess({ pub: A, hits: 0, at: 2 }, d(1));
+  s.recordGuess({ pub: B, hits: 0, at: 3 }, d(1));
+  s.recordGuess({ pub: A, hits: 0, at: 4 }, d(7));
+  s.recordGuess({ pub: 'dddddddddddddddd', hits: 0, at: 5 }, d(7)); // a newcomer starts a cohort of their own
+
+  const { days, cohorts } = s.retention();
+  assert.deepEqual(days, [{ day: d(0), active: 3, new: 3 }, { day: d(1), active: 2, new: 0 }, { day: d(7), active: 2, new: 1 }]);
+  assert.deepEqual(cohorts, [
+    { first: d(0), size: 3, back: { 1: 2, 7: 1 } },
+    { first: d(7), size: 1, back: {} },
+  ]);
+});
+
+test('friends see each other on the day the viewer is on, whatever the timezone', () => {
+  const s = setup();
+  s.request(B, A);
+  s.accept(A, B);
+  const next = shiftDayFrom(DAY, 1);
+  s.recordGuess({ pub: B, hits: 5, at: 1, guess: '11234' }, DAY);
+  s.recordGuess({ pub: B, hits: 1, at: 2, guess: '11234' }, next); // Bob is already past midnight
+  const bobOn = day => s.state(A, day).rows.find(r => r.pub === B);
+  assert.deepEqual([bobOn(DAY).tries, bobOn(DAY).solved], [1, true]);
+  assert.deepEqual([bobOn(next).tries, bobOn(next).solved], [1, false]);
+});
+
+test('a socket keeps the day its player said hello with, if that day is live', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-07T10:00:00Z') });
+  const s = new Social(fakeCtx());
+  const socket = () => { let att = null; const sent = []; return { sent, serializeAttachment: a => (att = a), deserializeAttachment: () => att, send: m => sent.push(JSON.parse(m)) }; };
+  const far = socket();
+  await s.webSocketMessage(far, JSON.stringify({ type: 'hello', player: 'player-abcdef12', name: 'Kiwi', day: '2026-12-08' }));
+  assert.equal(far.deserializeAttachment().day, '2026-12-08');
+  const odd = socket();
+  await s.webSocketMessage(odd, JSON.stringify({ type: 'hello', player: 'player-abcdef13', name: 'Odd', day: '2027-01-01' }));
+  assert.equal(odd.deserializeAttachment().day, undefined); // falls back to the server's day
 });

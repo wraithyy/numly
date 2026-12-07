@@ -39,11 +39,14 @@ test('a guess that breaks the rule of the day is refused', async () => {
 });
 
 test('scores hits by position and never returns the code', async () => {
-  const code = await codeFor(today, env.SECRET);
-  const res = await guess({ day: today, guess: code });
+  // A day without a rule, so the shifted guess below may contain any digit.
+  const { ruleOf } = await import('../shared/logic.js');
+  const day = [today, ...archiveDays(today)].find(d => !ruleOf(d));
+  const code = await codeFor(day, env.SECRET);
+  const res = await guess({ day, guess: code });
   assert.deepEqual(await res.json(), { hits: 5 });
   const wrong = [...code].map((d, i) => (i === 0 ? d : String((+d + 1) % 10))).join('');
-  assert.deepEqual(await (await guess({ day: today, guess: wrong })).json(), { hits: 1 });
+  assert.deepEqual(await (await guess({ day, guess: wrong })).json(), { hits: 1 });
 });
 
 test('rejects bad input', async () => {
@@ -58,12 +61,26 @@ test('non-API paths go to static assets', async () => {
   assert.equal(await res.text(), 'asset');
 });
 
-test('a shifted device clock cannot unlock tomorrow; the past only within the archive', async () => {
-  for (const day of [shiftDay(today, 1), shiftDay(today, -31), FIRST_DAY < today ? shiftDay(FIRST_DAY, -1) : shiftDay(today, -1)]) {
-    const res = await guess({ day, guess: '12345' });
-    assert.equal(res.status, 409, day);
-    assert.equal((await res.json()).day, today);
+test('a day is playable while it is today somewhere on Earth; the past only within the archive', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-07T10:00:00Z') });
+  // 10:00 UTC: still the 6th at UTC-12, already the 8th at UTC+14.
+  for (const day of ['2026-12-06', '2026-12-07', '2026-12-08']) assert.equal((await guess({ day, guess: '11234' })).status, 200, day);
+  for (const day of ['2026-12-09', '2026-11-07', shiftDay(FIRST_DAY, -1), 'nonsense', undefined]) {
+    const res = await guess({ day, guess: '11234' });
+    assert.equal(res.status, 409, String(day));
+    assert.equal((await res.json()).day, '2026-12-07');
   }
+});
+
+test('a guess is recorded under the day the player is on, unless it is an archive replay', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-07T10:00:00Z') });
+  events.length = 0;
+  await guess({ day: '2026-12-08', guess: '11234', player: 'player-abcdef12' }); // past midnight in Auckland
+  assert.equal(events.at(-1).body.day, '2026-12-08');
+  // Yesterday is still someone's today, but this player opened it from the archive.
+  const res = await guess({ day: '2026-12-06', guess: '11234', player: 'player-abcdef12', archive: true });
+  assert.equal(res.status, 200);
+  assert.equal(events.length, 1);
 });
 
 test('an archive day is judged against its own code and never reaches friends', async t => {
@@ -71,7 +88,7 @@ test('an archive day is judged against its own code and never reaches friends', 
   const day = archiveDays(gameDay())[0];
   assert.equal(day, '2026-11-24');
   const before = events.length;
-  const res = await guess({ day, guess: await codeFor(day, env.SECRET), player: 'a'.repeat(43) });
+  const res = await guess({ day, guess: await codeFor(day, env.SECRET), player: 'a'.repeat(43), archive: true });
   assert.deepEqual(await res.json(), { hits: 5 });
   assert.equal(events.length, before);
 });
@@ -83,9 +100,10 @@ test('gameDay follows Europe/Prague and the countdown stays within a day', () =>
   assert.ok(Math.abs(ms - 30 * 60e3) < 1000, `expected ~30 min, got ${ms}`);
 });
 
+// 11234 obeys every rule of the day, so these pass on any date.
 test('a scored guess is recorded under the hashed player id', async () => {
   events.length = 0;
-  const res = await guess({ day: today, guess: '12345', player: 'player-abcdef12', name: '  Ann ', pad: true });
+  const res = await guess({ day: today, guess: '11234', player: 'player-abcdef12', name: '  Ann ', pad: true });
   assert.equal(res.status, 200);
   assert.equal(events.length, 1);
   const { url, body } = events[0];
@@ -97,7 +115,7 @@ test('a scored guess is recorded under the hashed player id', async () => {
 
 test('guesses without a valid player id are scored but not recorded', async () => {
   events.length = 0;
-  assert.equal((await guess({ day: today, guess: '12345', player: 'x' })).status, 200);
+  assert.equal((await guess({ day: today, guess: '11234', player: 'x' })).status, 200);
   assert.equal(events.length, 0);
 });
 
@@ -139,5 +157,16 @@ test('top: only a well-formed public id reaches the Durable Object', async () =>
   assert.equal((await top({})).status, 400);
   assert.equal(events.length, before);
   await top({ pub: 'aaaaaaaaaaaaaaaa' });
-  assert.deepEqual(events.at(-1).body, { pub: 'aaaaaaaaaaaaaaaa' });
+  assert.deepEqual(events.at(-1).body, { pub: 'aaaaaaaaaaaaaaaa', day: today });
+  await top({ pub: 'aaaaaaaaaaaaaaaa', day: '1999-01-01' }); // not today anywhere: the server's day instead
+  assert.equal(events.at(-1).body.day, today);
+});
+
+test('stats: hidden without the key, and from anyone who does not hold it', async () => {
+  const stats = (key, e = env) => worker.fetch(new Request('https://numly.test/api/stats', key ? { headers: { Authorization: `Bearer ${key}` } } : {}), e);
+  assert.equal((await stats('anything')).status, 404); // no STATS_KEY configured
+  const keyed = { ...env, STATS_KEY: 'k', SOCIAL: { idFromName: () => 'id', get: () => ({ fetch: async () => Response.json({ days: [] }) }) } };
+  assert.equal((await stats(null, keyed)).status, 404);
+  assert.equal((await stats('wrong', keyed)).status, 404);
+  assert.deepEqual(await (await stats('k', keyed)).json(), { days: [] });
 });

@@ -220,3 +220,13 @@ test('timer weeks report the clock in the view and the solve time in the top', a
   assert.equal((await plain.s.weekly.view(A, WEEK, '2026-11-16')).clock, undefined);
   assert.equal(plain.s.weekly.top(A, WEEK).top[0].time, undefined);
 });
+
+test('a week belongs to the player\'s own calendar: a new one opens at their Monday', async () => {
+  const { s, env } = setup();
+  const sunday = Date.parse('2026-11-22T12:00:00Z'); // still W47 in Prague, already Monday W48 in Auckland
+  const next = wrongFor(await codeOf(env, '2026-W48'));
+  assert.equal((await s.weekly.guess(A, '2026-W48', next, sunday, false, '2026-11-23')).status, 200);
+  assert.equal((await s.weekly.guess(A, '2026-W48', next, sunday, false, '2026-11-22')).status, 409);
+  assert.equal((await s.weekly.guess(B, WEEK, wrongFor(await codeOf(env)), sunday, false, '2026-11-22')).status, 200);
+  assert.equal((await s.weekly.view(A, '2026-W48', '2026-11-23')).tries.length, 1);
+});

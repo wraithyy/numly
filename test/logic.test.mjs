@@ -164,3 +164,18 @@ test('the published schedule of rules and jewels stays put', async () => {
     'nozero:mono -:tries5 -:calm -:distinct nozero:nopad -:climb -:bold ends:odds pair:bold -:early -:seven nozero:distinct -:evens -:fast pair:rising -:onequiet -:nopad -:tries5 -:mono ends:distinct -:fast nozero:nopad nozero:seven ends:sum20 -:distinct -:mono nozero:evens ends:tries7 -:early ends:tries5',
   );
 });
+
+test('local day: the calendar date on the device, and the wait until its midnight', async () => {
+  const { localDay, msUntilLocalMidnight } = await import('../shared/logic.js');
+  assert.equal(localDay(new Date(2026, 11, 7, 23, 59)), '2026-12-07');
+  assert.equal(localDay(new Date(2026, 0, 3, 0, 0)), '2026-01-03');
+  assert.equal(msUntilLocalMidnight(new Date(2026, 11, 7, 23, 30)), 30 * 60e3);
+});
+
+test('live days: every date that is today in some timezone', async () => {
+  const { liveDays, isLiveDay } = await import('../shared/logic.js');
+  assert.deepEqual(liveDays(Date.parse('2026-12-07T10:00:00Z')), ['2026-12-06', '2026-12-07', '2026-12-08']);
+  assert.deepEqual(liveDays(Date.parse('2026-12-07T13:00:00Z')), ['2026-12-07', '2026-12-08']);
+  assert.equal(isLiveDay('2026-12-08', Date.parse('2026-12-07T09:59:00Z')), false); // 23:59 on the 7th at UTC+14
+  assert.equal(isLiveDay(undefined), false);
+});

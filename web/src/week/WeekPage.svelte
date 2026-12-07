@@ -60,7 +60,7 @@
 <main>
   <Header
     meta={t('weekMeta', { w: weekNo })}
-    nav={{ href: '/', label: t('dailyBtn') }}
+    here="week"
     onFriends={() => friendsDlg.show()}
     onHelp={() => help.show()}
     onStats={() => stats.show()}

@@ -1,12 +1,12 @@
 // Daily game state and actions. Components render this state; the timing of the reveal
 // (tumbler clicks, LEDs, the door) is driven from here.
-import { GOALS, LEN, RULES, archiveDays, consistentCodes, goalHue, goalOf, ruleOf, dayNumber, digitCounts, gameDay, nextStats, tierOf, upgradeStats } from '../../../shared/logic.js';
+import { GOALS, LEN, RULES, archiveDays, consistentCodes, goalHue, goalOf, ruleOf, dayNumber, digitCounts, localDay, nextStats, tierOf, upgradeStats } from '../../../shared/logic.js';
 import { load, store } from '../lib/storage.js';
 import { restartAnimation, vibrate } from '../lib/dom.js';
 import { payoff, winSequence } from '../lib/reveal.js';
 import { sfx, ui } from '../lib/app.svelte.js';
 
-export const today = gameDay(); // the server checks this against its own clock
+export const today = localDay(); // each player's own date; the server accepts any day that is today somewhere
 // `/?day=YYYY-MM-DD` replays a past safe from the archive; anything else is today's.
 const asked = new URLSearchParams(location.search).get('day');
 export const archived = archiveDays(today).includes(asked);
@@ -108,7 +108,7 @@ async function askSafe(guess) {
   const res = await fetch('/api/guess', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ day, guess, pad: game.padUsed, ...friendsHook.guessInfo() }),
+    body: JSON.stringify({ day, guess, pad: game.padUsed, archive: archived || undefined, ...friendsHook.guessInfo() }),
   });
   const body = await res.json();
   if (!res.ok || !Number.isInteger(body.hits)) {

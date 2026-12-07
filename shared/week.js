@@ -1,7 +1,7 @@
 // Weekly game rules, shared by the Worker, the browser and the tests.
 // A week = one game type + 0-2 modifiers, all drawn from secret bytes (HMAC of the week), so the
 // draw is random but identical for everyone. The spec is public; the secret stays on the server.
-import { LEN, gameDay, shiftDay, tierOf } from './logic.js';
+import { LEN, gameDay, localDay, shiftDay, tierOf } from './logic.js';
 import { makeCipher } from './cipher.js';
 
 export const TYPES = ['big', 'cipher', 'grid', 'heist'];
@@ -50,6 +50,8 @@ export function isoWeek(day) {
 
 /** The game week, decided like the game day: by the clock in Europe/Prague. */
 export const gameWeek = (now = Date.now()) => isoWeek(gameDay(now));
+/** The week on this device's calendar: the one its player is in. */
+export const localWeek = (now = new Date()) => isoWeek(localDay(now));
 
 /** Monday (YYYY-MM-DD) of an ISO week. */
 export function weekStartDay(week) {
