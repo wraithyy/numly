@@ -293,10 +293,11 @@ h1 {
 /* the code is printed in a dashed box, like a coupon to tear off and use: the line can be tapped */
 .log .row .g { justify-self: start; padding: 2px 4px 2px 9px; border: 1.5px dashed color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 5px; }
 .log .row .g.mini { padding: 3px 4px 3px 8px; }
-/* lines are buttons: a press darkens the paper a touch */
-.log .row { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .12s; }
-.log .row:active { background: color-mix(in srgb, var(--ink) 9%, transparent); }
-@media (hover: hover) { .log .row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
+/* the whole line takes the tap, but only the coupon answers it: it darkens and gives a little */
+.log .row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.log .row .g { transition: background .12s, scale .12s; }
+.log .row:active .g { background: color-mix(in srgb, var(--ink) 12%, transparent); scale: .97; }
+@media (hover: hover) { .log .row:hover .g { background: color-mix(in srgb, var(--ink) 6%, transparent); } }
 /* the best try so far and the winning one are printed heavier */
 .log .row.best .n, .log .row.best .k, .log .row.win .n, .log .row.win .k { color: var(--ink); font-weight: 700; }
 /* the winning line gets a rubber stamp across it */
