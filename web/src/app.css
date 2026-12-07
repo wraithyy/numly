@@ -169,6 +169,51 @@ h1 {
 .wheel .notch { fill: #3a2a0a; opacity: .75; }
 .wheel .shine { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: .35; }
 .hint { font-size: 11px; letter-spacing: .2em; color: var(--fg); opacity: .75; }
+
+/* ---- the door as a heavy panel: a raised rim, a recessed code tray, brass fittings ---- */
+.door {
+  padding: 24px 20px 18px;
+  box-shadow: 0 34px 60px -24px rgba(0,0,0,.75), inset 0 2px 0 rgba(255,255,255,.2), inset 0 -4px 0 rgba(0,0,0,.45), inset 2px 0 0 rgba(255,255,255,.05), inset -2px 0 0 rgba(0,0,0,.3);
+}
+.door::after { /* the face, pressed in from the rim */
+  content: ""; position: absolute; inset: 8px; border-radius: 15px; pointer-events: none;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.1), 0 1px 0 rgba(255,255,255,.07);
+}
+.door::before { /* brass rivets, on the face */
+  inset: 15px;
+  --r: radial-gradient(circle at 40% 35%, #fbe7a6, #b58a30 50%, #5a4112 60%, rgba(0,0,0,.55) 66%, transparent 72%);
+}
+.door .top { padding: 0 14px; gap: 8px; }
+.door .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.serial { left: 34px; top: 45px; }
+/* the code window: cells and their arrows sit in one dark tray with a brass frame */
+.otp {
+  margin: 24px 0 18px; padding: 6px 10px; border-radius: 14px;
+  background: linear-gradient(#0a0b0d, #16181b);
+  box-shadow: inset 0 3px 9px rgba(0,0,0,.85), 0 0 0 1px rgba(0,0,0,.75), 0 0 0 3px var(--brass), 0 -1px 0 3px var(--brass-hi), 0 0 0 4px rgba(0,0,0,.55), 0 2px 0 4px rgba(255,255,255,.07);
+}
+.otp.long { padding: 6px 7px; }
+.otp input { box-shadow: inset 0 4px 10px #000, 0 0 0 1px rgba(0,0,0,.8), 0 0 0 3px var(--bezel), 0 1px 0 3px rgba(255,255,255,.12); }
+/* lamps in brass sockets */
+.leds { gap: clamp(8px, 2.6vw, 11px); flex: none; padding-right: 4px; }
+.led:not(.small) { width: 14px; height: 14px; box-shadow: inset 0 1px 2px #000, 0 0 0 2px rgba(0,0,0,.6), 0 0 0 3.5px var(--brass), 0 0 0 4.5px rgba(0,0,0,.45); }
+.led.on:not(.small) { box-shadow: 0 0 14px 4px var(--glow), 0 0 0 2px rgba(0,0,0,.5), 0 0 0 3.5px var(--brass-hi), 0 0 0 4.5px rgba(0,0,0,.45); }
+/* the dial turns inside a fixed index ring, under an amber pointer */
+.wheel { position: relative; width: 104px; height: 104px; margin: 12px 0 14px; }
+.wheel svg { position: relative; }
+.wheel::before {
+  content: ""; position: absolute; inset: -12px; border-radius: 50%; pointer-events: none;
+  background:
+    repeating-conic-gradient(from -1deg, rgba(246,221,146,.8) 0 2deg, transparent 2deg 30deg),
+    radial-gradient(circle at 50% 30%, #1d2024, #08090a);
+  box-shadow: inset 0 2px 5px #000, 0 0 0 1px rgba(0,0,0,.75), 0 1px 0 1px rgba(255,255,255,.12);
+}
+.wheel::after {
+  content: ""; position: absolute; left: 50%; top: -19px; translate: -50% 0; pointer-events: none;
+  border: 6px solid transparent; border-top: 9px solid var(--amber); border-bottom: 0;
+  filter: drop-shadow(0 0 5px var(--glow));
+}
+.wheel:focus-visible { outline-offset: 16px; }
 @media (prefers-reduced-motion: reduce) { .wheel .dial, .wheel svg { transition: none; } }
 
 .stamp {
