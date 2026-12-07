@@ -7,6 +7,9 @@
   const best = $derived(Math.max(0, ...wk.view.tries.filter(x => !x.solved).map(x => x.hits)));
 </script>
 
+{#if rows.length}
+<section class="logplate">
+<span class="label">{ui.t('tries', { n: rows.length })}</span>
 <ol class="log week">
   {#each rows as r (r.i)}
     <li class:new={wk.newest && r.i === wk.view.tries.length - 1}>
@@ -24,3 +27,5 @@
     </li>
   {/each}
 </ol>
+</section>
+{/if}

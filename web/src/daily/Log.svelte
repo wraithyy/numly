@@ -7,6 +7,9 @@
   const rows = $derived(game.guesses.map((g, i) => ({ g, i, s: score(g) })).reverse());
 </script>
 
+{#if rows.length}
+<section class="logplate">
+<span class="label">{ui.t('tries', { n: rows.length })}</span>
 <ol class="log">
   {#each rows as { g, i, s } (i)}
     <li class:new={game.newest && i === game.guesses.length - 1}>
@@ -18,3 +21,5 @@
     </li>
   {/each}
 </ol>
+</section>
+{/if}

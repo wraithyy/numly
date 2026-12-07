@@ -359,6 +359,9 @@
   </div>
 
   {#if tries.length && !open}<div class="logbar"><HideCode /></div>{/if}
+  {#if rows.length}
+  <section class="logplate">
+  <span class="label">{t('tries', { n: rows.length })}</span>
   <ol class="log week">
     {#each rows as r (r.i)}
       <li>
@@ -375,6 +378,8 @@
       </li>
     {/each}
   </ol>
+  </section>
+  {/if}
 </main>
 
 <canvas id="fx" bind:this={fx}></canvas>
