@@ -9,7 +9,7 @@
 
 {#if rows.length}
 <section class="logplate">
-<div class="printer"><span class="label">{ui.t('tries', { n: rows.length })}</span><span class="hint">{ui.t('logHint')}</span><span class="lamp"></span></div>
+<div class="printer"><span class="label">{ui.t('tries', { n: rows.length })}</span><span class="hint">{ui.t('logHint')}</span></div>
 <ol class="log">
   {#each rows as { g, i, s } (i)}
     <li class:new={game.newest && i === game.guesses.length - 1}>

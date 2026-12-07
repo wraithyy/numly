@@ -260,16 +260,6 @@ h1 {
   font-size: 10.5px; letter-spacing: .04em; color: color-mix(in srgb, var(--fg) 55%, transparent);
   text-shadow: 0 -1px 0 rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.1);
 }
-/* a lamp like the door's, lit while a line prints */
-.printer .lamp {
-  flex: none; width: 9px; height: 9px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255,240,200,.4) 0 14%, #7a5218 16%, #3a2509 60%, #1c1205);
-  box-shadow: inset 0 1px 2px #000, 0 0 0 1.5px rgba(0,0,0,.6), 0 0 0 2.5px var(--brass);
-}
-.logplate:has(li.new) .lamp { animation: lamp-on .9s ease-out; }
-@keyframes lamp-on {
-  0%, 70% { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #fff3c4 18%, #ffb340 55%, #a15c00); box-shadow: 0 0 10px 3px rgba(255,170,60,.55), 0 0 0 1.5px rgba(0,0,0,.6), 0 0 0 2.5px var(--brass-hi); }
-}
 .log {
   /* the top edge sits halfway into the slot, so the paper is seen leaving it, in front of the lip */
   list-style: none; position: relative; z-index: 1; margin: -12px 22px 0; padding: 12px 22px 18px; display: flex; flex-direction: column;
