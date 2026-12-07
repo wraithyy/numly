@@ -32,6 +32,7 @@
   let locks = $state({}); // grid cells the player is sure of ({ index: char }): they stay filled between tries
   let locking = $state(false); // while on, a tap locks or releases a cell instead of editing it
   let leds = $state(0);
+  let newest = $state(false); // the last line feeds out of the tape printer, not on a fresh safe
   let ledsWin = $state(false);
   let wheel = $state(0);
   let misses = $state(0);
@@ -66,6 +67,7 @@
     vault?.getAnimations({ subtree: true }).forEach(a => a.cancel());
     code = randomCode(len, base);
     tries = [];
+    newest = false;
     locks = {};
     locking = false;
     digits = blank();
@@ -198,6 +200,8 @@
     const solved = guess === code;
     busy = true;
     tries = [...tries, { guess, hits, ...(marks && { rows: marks.rows, cols: marks.cols }) }];
+    newest = true;
+    sfx.print();
     if (survival) run = { ...run, budget: run.budget - 1 };
     wheel += 360 + hits * 45;
     digits = blank();
@@ -364,7 +368,7 @@
   <div class="printer"><span class="label">{t('tries', { n: rows.length })}</span><span class="hint">{t('logHint')}</span></div>
   <ol class="log week">
     {#each rows as r (r.i)}
-      <li>
+      <li class:new={newest && r.i === tries.length - 1}>
         <button type="button" class="row {r.hits === bestHits && bestHits > 0 ? 'best' : ''}" aria-label={t('row', { g: r.guess, s: r.hits })} onclick={() => setGuess(r.guess)}>
           <span class="n">#{String(r.i + 1).padStart(2, '0')}</span>
           {#if r.rows}
