@@ -230,3 +230,12 @@ test('a week belongs to the player\'s own calendar: a new one opens at their Mon
   assert.equal((await s.weekly.guess(B, WEEK, wrongFor(await codeOf(env)), sunday, false, '2026-11-22')).status, 200);
   assert.equal((await s.weekly.view(A, '2026-W48', '2026-11-23')).tries.length, 1);
 });
+
+test('the view says when the automatic notes were on for any try, so every device of the player shows it', async () => {
+  const { s, env } = setup();
+  const wrong = wrongFor(await codeOf(env));
+  assert.equal((await s.weekly.view(A, WEEK, '2026-11-16')).padUsed, false);
+  await s.weekly.guess(A, WEEK, wrong, MON, true);
+  assert.equal((await s.weekly.view(A, WEEK, '2026-11-16')).padUsed, true);
+  assert.equal((await s.weekly.view(B, WEEK, '2026-11-16')).padUsed, false);
+});

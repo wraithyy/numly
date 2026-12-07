@@ -52,7 +52,7 @@ async function api(body) {
 
 function apply(view, instant) {
   wk.view = view;
-  wk.padUsed = load(padUsedKey(view.week), false);
+  wk.padUsed = load(padUsedKey(view.week), false) || Boolean(view.padUsed);
   wk.padOn = load(padOnKey(view.week), false);
   markPadUsed();
   wk.locks = view.solved ? {} : load(locksKey(view.week), {});

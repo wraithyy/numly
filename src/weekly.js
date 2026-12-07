@@ -65,7 +65,7 @@ export class Weekly {
 
   tries(week, pub) {
     return this.db
-      .q(`SELECT guess, hits, near, solved, day, at, detail FROM week_tries WHERE week = ? AND pub = ? ORDER BY n`, week, pub)
+      .q(`SELECT guess, hits, near, solved, day, at, detail, pad FROM week_tries WHERE week = ? AND pub = ? ORDER BY n`, week, pub)
       .map(t => ({ ...t, detail: t.detail ? JSON.parse(t.detail) : null }));
   }
 
@@ -88,6 +88,8 @@ export class Weekly {
       week,
       spec: publicSpec(spec, weekDayIndex(week, today)),
       tries,
+      // the automatic notes were on for some try, maybe on another of the player's devices
+      padUsed: this.tries(week, pub).some(t => t.pad),
       ...(timed && { clock: this.clock(week, pub) }),
       ...(opened !== null && { heist }),
       ...this.limits(spec, week, pub, today),

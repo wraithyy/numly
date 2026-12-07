@@ -1,3 +1,4 @@
+import { codeFor } from '../src/worker.js';
 import { weekGame } from '../src/weekly.js';
 import { cluesOut, gameWeek, padAllowed, weekDayIndex } from '../shared/week.js';
 import { gameDay } from '../shared/logic.js';
@@ -163,7 +164,7 @@ export async function heist({ base, env }) {
  * Monday reminders: the toggle, and what the service worker shows for a push in the player's language.
  * Subscribing itself needs a real push service, so the push is delivered through DevTools instead.
  */
-export async function reminders({ base }) {
+export async function reminders({ base, env }) {
   const p = await browser(base, 9316);
   const registrations = [];
   p.on('ServiceWorker.workerRegistrationUpdated', ({ registrations: r }) => registrations.push(...r));
@@ -176,6 +177,18 @@ export async function reminders({ base }) {
     const switches = await p.ev(`[...document.querySelectorAll('.settings .weekpush .toggle')].map(b => b.textContent.trim())`);
     check('both reminders in the settings panel', switches?.length === 2 && switches[0].includes('VEČER') && switches[1].includes('PONDĚLÍ'), JSON.stringify(switches));
     check('no reminder switch left on the page', await p.ev(`!document.querySelector('.weekpush:not(.settings .weekpush)')`));
+    // After the first opened safe the evening reminder is offered once, under the safe.
+    await p.go('/', 2500);
+    await p.type(await codeFor(gameDay(), env.SECRET), 12000);
+    check('a win offers the evening reminder', (await p.text('.remindoffer p'))?.includes('19:00'), await p.text('.remindoffer p'));
+    await p.ev(`document.querySelector('.remindoffer .btn.gold').click()`);
+    await sleep(2500);
+    await p.ev(`document.getElementById('settingsBtn').click()`);
+    await sleep(300);
+    check('accepting turns it on, and the offer is gone', await p.ev(`!document.querySelector('.remindoffer') && document.querySelector('.settings .weekpush .toggle').getAttribute('aria-pressed') === 'true'`));
+    await p.go('/', 2500);
+    check('not offered again', await p.ev(`!document.querySelector('.remindoffer')`));
+    await p.go('/week', 2500);
     await p.send('ServiceWorker.enable');
     await sleep(500);
     const reg = registrations.find(r => !r.isDeleted);

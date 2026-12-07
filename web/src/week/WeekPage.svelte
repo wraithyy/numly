@@ -22,6 +22,10 @@
   onMount(() => {
     loadWeek();
     if (!load('numly-week-seen', false)) help.show();
+    // Tries live on the server: back on screen, show the ones made meanwhile on another device.
+    const refresh = () => { if (document.visibilityState === 'visible' && !wk.busy) loadWeek(); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
   });
 
   const t = $derived(ui.t);

@@ -5,6 +5,7 @@
   import Vault from './Vault.svelte';
   import Log from './Log.svelte';
   import HideCode from '../HideCode.svelte';
+  import RemindOffer from './RemindOffer.svelte';
   import Notepad from './Notepad.svelte';
   import HelpDialog from './HelpDialog.svelte';
   import StatsDialog from './StatsDialog.svelte';
@@ -68,6 +69,7 @@
   {/if}
   <Vault onStats={() => stats.show()} />
   <p id="msg" role="status">{game.msg}</p>
+  {#if won() && !archived && game.open}<RemindOffer />{/if}
   {#if game.guesses.length && !won()}<div class="logbar"><HideCode /></div>{/if}
   <Log />
   <Notepad />

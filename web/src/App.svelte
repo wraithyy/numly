@@ -10,6 +10,10 @@
   $effect(() => {
     document.documentElement.lang = ui.lang;
   });
+  // Hiding the code covers the safe's own cells too, like a password field: the 5x5 grid keeps a whole try in them.
+  $effect(() => {
+    document.documentElement.classList.toggle('hide-code', ui.hideCode);
+  });
 </script>
 
 <MoveBanner />

@@ -224,6 +224,9 @@ h1 {
 @keyframes stamp { 0% { opacity: 0; transform: rotate(-8deg) scale(2.4); } 14% { opacity: 1; transform: rotate(-8deg) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: rotate(-8deg) scale(1); } }
 
 #msg { min-height: 1.45em; margin: 10px 4px 0; color: var(--muted); font-size: 13px; text-align: center; }
+.remindoffer { margin: 12px 0 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
+.remindoffer p { margin: 0 0 10px; font-size: 13px; }
+.remindoffer .actions { margin: 0; }
 
 /* history */
 /*
@@ -559,6 +562,8 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation-na
 .clues .pin { width: 5px; height: 14px; }
 /* wall of boxes: 5x5 cells, hits per row on the right and per column below */
 .wall { display: grid; gap: 6px; margin: 14px 0 12px; align-items: center; }
+/* the code hidden: cells show dots, like a password field (Chromium and Safari; elsewhere they stay plain) */
+.hide-code .door input { -webkit-text-security: disc; }
 .wall input {
   touch-action: none; width: 100%; min-width: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 7px; text-align: center;
   font: 700 clamp(17px, 5.4vw, 24px)/1 var(--mono); color: var(--digit); caret-color: var(--amber); text-shadow: 0 0 10px rgba(255,170,60,.6);
