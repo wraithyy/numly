@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Numly</title>
+<title>Numly – daily safe-cracking code game</title>
 <meta name="description" content="Daily safe-cracking number game. Guess the 5-digit code from how many digits are in place.">
 <meta name="theme-color" content="#0c0d0f">
 <!-- link previews in chats and social sites -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://numly.cc/">
 <meta property="og:title" content="Numly">
-<meta property="og:description" content="Prolom kód trezoru. Nový každý den.">
+<meta property="og:description" content="Crack the safe's 5-digit code. A new one every day, the same for everyone.">
 <meta property="og:image" content="https://numly.cc/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,6 +25,16 @@
 </head>
 <body>
 <script type="module" src="/src/main.js"></script>
-  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "33a58a1406ea44ec9e6b952bc139eadd"}'></script><!-- End Cloudflare Web Analytics; the site token is public by design. gitleaks:allow -->
+  <!-- Cloudflare Web Analytics: one site token per domain, both served by this build. Tokens are public by design. gitleaks:allow -->
+  <script>{
+    const token = { 'numly.cc': 'b15b5c65c3304a44a1bd5d40a45016fa', 'numly.jkvapil.cz': '33a58a1406ea44ec9e6b952bc139eadd' }[location.hostname]; // gitleaks:allow
+    if (token) {
+      const s = document.createElement('script');
+      s.defer = true;
+      s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+      s.dataset.cfBeacon = JSON.stringify({ token });
+      document.body.append(s);
+    }
+  }</script>
 </body>
 </html>
