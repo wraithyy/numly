@@ -12,6 +12,7 @@ export async function practice({ base }) {
     check('practice: free mode by default, no friends button', await p.ev(`!document.querySelector('#friendsBtn') && document.querySelector('.seg [aria-pressed="true"]').textContent === 'Volně'`));
     await p.type('01111');
     check('practice: one hit reported', (await p.text('#msg')).includes('1 z 5'));
+    check('practice: the new line feeds out of the tape printer', await p.ev(`!!document.querySelector('.log li.new')`));
     await p.type('00000', 6000);
     check('practice: safe opens', await p.ev(`document.querySelector('.door').classList.contains('open')`));
     check('practice: free stats kept', JSON.parse(await p.ev(`localStorage.getItem('numly-practice-free')`)).won === 1);
