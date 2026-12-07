@@ -222,6 +222,21 @@ export async function transfer({ base }) {
   }
 }
 
+/** The changelog page lists the releases from CHANGELOG.md, and the footer links to it with the version. */
+export async function changelog({ base }) {
+  const p = await browser(base, 9320);
+  try {
+    await p.reset();
+    const link = await p.ev(`document.querySelector('.footlinks a[href="/changelog"]')?.textContent`);
+    check('footer links to the changelog with the version', /v\d+\.\d+\.\d+/.test(link ?? ''), link);
+    await p.go('/changelog');
+    check('changelog page lists a release', /^\d+\.\d+\.\d+/.test((await p.text('.changelog h2')) ?? '') && (await p.ev(`document.querySelectorAll('.changelog li').length`)) > 0);
+    check('no page errors', !p.errors.length, p.errors.join(' | '));
+  } finally {
+    p.close();
+  }
+}
+
 /** One player on two devices: a game started on one is finished on the other, and both end up with the win. */
 export async function linked({ base, env }) {
   const a = await browser(base, 9318);
