@@ -203,6 +203,7 @@ export async function submit() {
     wk.near = result.near ?? null;
     if (result.solved) return win(view, guess);
     wk.newest = true;
+    sfx.print();
     if (result.opened) {
       // Heist: one safe down, the chain moves on to the next.
       wk.msg = t('safeOpened', { s: safeLetter(result.safe) });

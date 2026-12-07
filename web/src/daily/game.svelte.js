@@ -254,6 +254,7 @@ function revealResult(hits, previousBest) {
 
 function endTurn(message) {
   game.newest = true;
+  sfx.print();
   restartAnimation(refs.left, 'pulse');
   game.msg = padState?.left === 1 ? `${message} ${ui.t('oneLeft')}` : message;
   game.busy = false;

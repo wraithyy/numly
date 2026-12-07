@@ -361,7 +361,7 @@
   {#if tries.length && !open}<div class="logbar"><HideCode /></div>{/if}
   {#if rows.length}
   <section class="logplate">
-  <span class="label">{t('tries', { n: rows.length })}</span>
+  <div class="printer"><span class="label">{t('tries', { n: rows.length })}</span></div>
   <ol class="log week">
     {#each rows as r (r.i)}
       <li>

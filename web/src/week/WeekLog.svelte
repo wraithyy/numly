@@ -9,11 +9,11 @@
 
 {#if rows.length}
 <section class="logplate">
-<span class="label">{ui.t('tries', { n: rows.length })}</span>
+<div class="printer"><span class="label">{ui.t('tries', { n: rows.length })}</span></div>
 <ol class="log week">
   {#each rows as r (r.i)}
     <li class:new={wk.newest && r.i === wk.view.tries.length - 1}>
-      <button type="button" class="row {r.solved || r.opened ? 'win' : r.hits === best && best > 0 ? 'best' : ''}" aria-label={ui.t('row', { g: r.guess, s: r.hits })} onclick={() => setGuess(r.guess)}>
+      <button type="button" data-stamp={ui.t('opened')} class="row {r.solved || r.opened ? 'win' : r.hits === best && best > 0 ? 'best' : ''}" aria-label={ui.t('row', { g: r.guess, s: r.hits })} onclick={() => setGuess(r.guess)}>
         <span class="n">{#if r.safe !== undefined}{safeLetter(r.safe)}·{/if}#{String(r.i + 1).padStart(2, '0')}</span>
         {#if r.rows}
           <!-- like the wall: hits per row on the right, per column below -->

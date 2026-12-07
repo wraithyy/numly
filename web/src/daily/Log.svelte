@@ -9,11 +9,11 @@
 
 {#if rows.length}
 <section class="logplate">
-<span class="label">{ui.t('tries', { n: rows.length })}</span>
+<div class="printer"><span class="label">{ui.t('tries', { n: rows.length })}</span></div>
 <ol class="log">
   {#each rows as { g, i, s } (i)}
     <li class:new={game.newest && i === game.guesses.length - 1}>
-      <button type="button" class="row {s === LEN ? 'win' : s === best && best > 0 ? 'best' : ''}" aria-label={ui.t('row', { g, s })} onclick={() => setGuess(g)}>
+      <button type="button" data-stamp={ui.t('opened')} class="row {s === LEN ? 'win' : s === best && best > 0 ? 'best' : ''}" aria-label={ui.t('row', { g, s })} onclick={() => setGuess(g)}>
         <span class="n">#{String(i + 1).padStart(2, '0')}</span><span class="g">{mask(g)}</span>
         <span class="pins">{#each { length: LEN } as _, k (k)}<span class="pin" class:on={k < s}></span>{/each}</span>
         <span class="k">{s}/5</span>
