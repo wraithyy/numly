@@ -300,6 +300,9 @@ h1 {
 .row .g { font-size: 19px; font-weight: 700; letter-spacing: .32em; }
 .row .k { font-size: 12px; color: var(--muted); text-align: right; }
 .log .row .n, .log .row .k { color: color-mix(in srgb, var(--ink) 62%, transparent); }
+/* the code is printed in a dashed box, like a coupon to tear off and use: the line can be tapped */
+.log .row .g { justify-self: start; padding: 2px 4px 2px 9px; border: 1.5px dashed color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 5px; }
+.log .row .g.mini { padding: 3px 4px 3px 8px; }
 /* lines are buttons: a press darkens the paper a touch */
 .log .row { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .12s; }
 .log .row:active { background: color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -324,7 +327,7 @@ h1 {
   .log { margin-inline: 12px; padding-inline: 18px; }
   .printer::after { left: 7px; right: 7px; }
   .log .row { gap: 6px; grid-template-columns: 2.1em 1fr auto 2.2em; }
-  .log .row .g { font-size: 16px; letter-spacing: .18em; }
+  .log .row .g { font-size: 16px; letter-spacing: .18em; padding-left: 6px; }
   .log .row .n, .log .row .k { font-size: 10.5px; }
   .pins { gap: 3px; }
   .pin { width: 9px; height: 9px; }
