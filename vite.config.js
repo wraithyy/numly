@@ -15,8 +15,12 @@ function serviceWorker() {
   };
 }
 
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+
 export default defineConfig({
   root: 'web',
+  // release-please bumps package.json; the footer shows the version beside the changelog link
+  define: { __VERSION__: JSON.stringify(version) },
   plugins: [svelte(), serviceWorker()],
   build: { outDir: '../dist', emptyOutDir: true },
   // `npm run dev` runs the Worker on 8790; the API (including the WebSocket) is proxied to it.

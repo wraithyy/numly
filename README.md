@@ -80,7 +80,17 @@ npm run e2e -- heist friends    # a subset
 
 To try a particular weekly safe locally, pin it in `.dev.vars`: `WEEK_SPEC={"type":"heist","mods":["sum"]}`. Never set it in production.
 
+## Releases
+
+Work happens on a branch and reaches `main` through a pull request; CI (`.github/workflows/ci.yml`) runs the unit tests, the build and the end-to-end suite on every pull request and every push to `main`. Commit subjects follow Conventional Commits (`feat:`, `fix:`, `perf:`, `refactor:`, ...), because they become the changelog. Merge with "Rebase and merge" so each commit keeps its subject.
+
+[release-please](https://github.com/googleapis/release-please) (`.github/workflows/release.yml`) keeps one pull request open, "chore(main): release x.y.z", that bumps the version in `package.json` and adds the commits since the last release to `CHANGELOG.md`: `feat` raises the minor version, `fix` and `perf` the patch, a `!` or `BREAKING CHANGE:` the major. Merging it tags the release, publishes it on GitHub and deploys that tag to Cloudflare. The app shows `CHANGELOG.md` on `/changelog`, linked from the footer with the current version; `feat`, `fix` and `perf` entries appear there, the rest stay hidden.
+
+The deploy job needs two repository secrets, `CLOUDFLARE_API_TOKEN` (a token with the "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`, in a `production` environment.
+
 ## Deployment
+
+The release workflow deploys. By hand, for the first setup or an emergency:
 
 ```sh
 npx wrangler secret put SECRET      # once
