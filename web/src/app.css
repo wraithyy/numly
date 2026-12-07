@@ -233,24 +233,46 @@ h1 {
  */
 .logplate { --ink: #2b241a; --paper: #ddd3b8; position: relative; margin-top: 14px; filter: drop-shadow(0 14px 12px rgba(0,0,0,.5)); }
 .printer {
-  position: relative; padding: 9px 12px 22px; border-radius: 14px;
+  position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 14px 26px; border-radius: 14px;
   background: repeating-linear-gradient(90deg, var(--brush) 0 1px, transparent 1px 3px), linear-gradient(160deg, var(--steel-1), var(--steel-2));
   border: 1px solid rgba(0,0,0,.6);
   box-shadow: inset 0 2px 0 rgba(255,255,255,.2), inset 0 -2px 0 rgba(0,0,0,.4);
 }
-.printer::before { /* brass rivets, as on the door */
-  content: ""; position: absolute; inset: 7px 8px auto; height: 9px; pointer-events: none;
-  --r: radial-gradient(circle at 40% 35%, #fbe7a6, #b58a30 50%, #5a4112 60%, rgba(0,0,0,.55) 66%, transparent 72%);
-  background: var(--r) 0 0/9px 9px no-repeat, var(--r) 100% 0/9px 9px no-repeat;
+/* the slot, framed in brass like the dial's ring */
+.printer::after {
+  content: ""; position: absolute; left: 17px; right: 17px; bottom: 7px; height: 10px; border-radius: 5px;
+  background: linear-gradient(#000, #0d0d0f);
+  box-shadow: inset 0 3px 4px #000, 0 0 0 1.5px #5a4112, 0 0 0 2.5px var(--brass), 0 -1px 0 2.5px var(--brass-hi), 0 1px 2px 3px rgba(0,0,0,.35);
 }
-.printer::after { /* the slot the tape leaves by */
-  content: ""; position: absolute; left: 17px; right: 17px; bottom: 6px; height: 10px; border-radius: 5px;
-  background: linear-gradient(#000, #0d0d0f); box-shadow: inset 0 3px 4px #000, 0 1px 0 rgba(255,255,255,.18);
+/* the count on a brass nameplate held by two screws */
+.printer .label {
+  flex: none; padding: 5px 18px 4px; border-radius: 4px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase;
+  color: #2a1c05; text-shadow: 0 1px 0 rgba(255,255,255,.35);
+  background:
+    radial-gradient(circle at 7px 50%, #5a4112 0 1.6px, #3a2a0a 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 7px) 50%, #5a4112 0 1.6px, #3a2a0a 2px, transparent 2.6px),
+    linear-gradient(#f6dd92, #c9983a 55%, #a87b28);
+  box-shadow: 0 1px 2px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.5);
 }
-.printer .label { display: block; padding: 1px 18px 0; font-size: 13px; text-transform: uppercase; }
+/* engraved: the lines can be tapped to put a guess back into the safe */
+.printer .hint {
+  flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 10.5px; letter-spacing: .04em; color: color-mix(in srgb, var(--fg) 55%, transparent);
+  text-shadow: 0 -1px 0 rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.1);
+}
+/* a lamp like the door's, lit while a line prints */
+.printer .lamp {
+  flex: none; width: 9px; height: 9px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,240,200,.4) 0 14%, #7a5218 16%, #3a2509 60%, #1c1205);
+  box-shadow: inset 0 1px 2px #000, 0 0 0 1.5px rgba(0,0,0,.6), 0 0 0 2.5px var(--brass);
+}
+.logplate:has(li.new) .lamp { animation: lamp-on .9s ease-out; }
+@keyframes lamp-on {
+  0%, 70% { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #fff3c4 18%, #ffb340 55%, #a15c00); box-shadow: 0 0 10px 3px rgba(255,170,60,.55), 0 0 0 1.5px rgba(0,0,0,.6), 0 0 0 2.5px var(--brass-hi); }
+}
 .log {
   /* the top edge sits halfway into the slot, so the paper is seen leaving it, in front of the lip */
-  list-style: none; position: relative; z-index: 1; margin: -11px 22px 0; padding: 12px 22px 18px; display: flex; flex-direction: column;
+  list-style: none; position: relative; z-index: 1; margin: -12px 22px 0; padding: 12px 22px 18px; display: flex; flex-direction: column;
   color: var(--ink);
   background:
     linear-gradient(rgba(0,0,0,.4), transparent 16px),
@@ -278,6 +300,10 @@ h1 {
 .row .g { font-size: 19px; font-weight: 700; letter-spacing: .32em; }
 .row .k { font-size: 12px; color: var(--muted); text-align: right; }
 .log .row .n, .log .row .k { color: color-mix(in srgb, var(--ink) 62%, transparent); }
+/* lines are buttons: a press darkens the paper a touch */
+.log .row { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .12s; }
+.log .row:active { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+@media (hover: hover) { .log .row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
 /* the best try so far and the winning one are printed heavier */
 .log .row.best .n, .log .row.best .k, .log .row.win .n, .log .row.win .k { color: var(--ink); font-weight: 700; }
 /* the winning line gets a rubber stamp across it */
@@ -288,19 +314,28 @@ h1 {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='s'%3E%3CfeTurbulence baseFrequency='.55' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='s'%3E%3CfeTurbulence baseFrequency='.55' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
 }
-.log li.new .row.win::after { animation: stamp .35s .55s cubic-bezier(.3,1.6,.5,1) backwards; }
+.log li.new .row.win::after { animation: stamp .35s .6s cubic-bezier(.3,1.6,.5,1) backwards; }
 @keyframes stamp { from { opacity: 0; scale: 1.6; } }
 .pins { display: flex; gap: 5px; }
 .pin { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink); }
 .pin.on { background: var(--ink); }
+/* a narrow phone: a slimmer margin round the tape, so the score column still fits */
+@media (max-width: 360px) {
+  .log { margin-inline: 12px; padding-inline: 18px; }
+  .printer::after { left: 7px; right: 7px; }
+  .log .row { gap: 6px; grid-template-columns: 2.1em 1fr auto 2.2em; }
+  .log .row .g { font-size: 16px; letter-spacing: .18em; }
+  .log .row .n, .log .row .k { font-size: 10.5px; }
+  .pins { gap: 3px; }
+  .pin { width: 9px; height: 9px; }
+}
 .log li { display: flex; align-items: flex-end; }
 .log li > .row { flex: 1; }
-/* a new line leaves the slot in short steps, the way a printer feeds */
-.log li.new { animation: tape-feed .56s steps(7, end); }
+/* a new line slides out of the slot */
+.log li.new { animation: tape-feed .62s cubic-bezier(.25,.75,.35,1); }
 /* clipped only while it feeds, so the stamp on a winning line may reach over its neighbours */
 @keyframes tape-feed { from { max-height: 0; clip-path: inset(0); } to { max-height: 40px; clip-path: inset(0); } }
-.logplate:has(li.new) .printer { animation: tape-buzz .56s steps(7, end); }
-@keyframes tape-buzz { 0%, 100% { translate: 0 0; } 25%, 75% { translate: 0 .6px; } 50% { translate: .4px 0; } }
+
 
 /* notepad */
 .pad { margin-top: 26px; border-top: 1px dashed var(--line); padding-top: 14px; }

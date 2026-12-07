@@ -9,7 +9,7 @@
 
 {#if rows.length}
 <section class="logplate">
-<div class="printer"><span class="label">{ui.t('tries', { n: rows.length })}</span></div>
+<div class="printer"><span class="label">{ui.t('tries', { n: rows.length })}</span><span class="hint">{ui.t('logHint')}</span><span class="lamp"></span></div>
 <ol class="log week">
   {#each rows as r (r.i)}
     <li class:new={wk.newest && r.i === wk.view.tries.length - 1}>

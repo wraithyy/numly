@@ -121,8 +121,8 @@ export function createSfx(isMuted) {
     miss: play(t => { if (!sample('miss')) { noise(t, 0.2, 260, 1, 0.5, 'lowpass'); tone(t, 110, 55, 0.22, 0.35); } }),
     error: play(t => { if (!sample('error', { gain: 0.8 })) { noise(t, 0.2, 260, 1, 0.5, 'lowpass'); tone(t, 110, 55, 0.22, 0.35); } }),
     record: play(t => { if (!sample('record', { gain: 0.8 })) { tone(t, 880, 880, 0.3, 0.12, 'triangle'); tone(t + 0.11, 1320, 1320, 0.45, 0.12, 'triangle'); } }),
-    // the history tape feeding one line out of its slot
-    print: play(t => { for (let i = 0; i < 6; i++) noise(t + i * 0.09, 0.03, 2300 + (i % 2) * 500, 5, 0.13); }),
+    // the history tape feeding one line out of its slot: a soft motor whirr
+    print: play(t => { noise(t, 0.5, 1900, 1.6, 0.05); noise(t, 0.5, 600, 1, 0.04, 'lowpass'); }),
     // the wheel's 1.1 s turn: a ratchet that slows as it settles
     wheel: play(() => { for (let x = 0; x < 1.1; x += 0.04 + x * 0.06) sample('tick', { delay: x, gain: 0.45 }); }),
     // the safe opening
