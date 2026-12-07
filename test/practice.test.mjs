@@ -7,6 +7,7 @@ test('par grows with length and hex', () => {
   assert.ok(par(7, 10) > par(3, 10));
   assert.ok(par(5, 16) > par(5, 10));
   assert.equal(startBudget(5, 10), 26);
+  assert.ok(par(25, 10) < par(7, 10) * 2, 'the grid has its own par, not 25 digits in a row');
 });
 
 test('refund shrinks per safe but never below half par', () => {

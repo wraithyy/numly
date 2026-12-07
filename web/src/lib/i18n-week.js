@@ -1,6 +1,7 @@
 // Weekly game and archive strings, merged into I18N by i18n.js.
 export const WEEK_I18N = {
   cs: {
+    lockMode: 'Zamykání políček', lockHint: 'Klepni na číslici, kterou máš jistou. Zamčená zůstane vyplněná.',
     weekClock: 'čas {t}',
     weekWithAuto: 's automatickými poznámkami',
     weekTiers: 'Čím dřív trezor otevřeš, tím je uvnitř bohatší: do jednoho denního přídělu pokusů růžová záře, do dvou zlatá, do čtyř fialová, potom modrá. S poznámkovým blokem stříbrná.',
@@ -30,6 +31,7 @@ export const WEEK_I18N = {
     cluesMore: '{n} z {total} vodítek, další přibudou zítra.', diff_easy: 'LEHKÝ', diff_medium: 'STŘEDNÍ', diff_hard: 'TĚŽKÝ', newbie: 'Poprvé tady? Začni denním trezorem.',
   },
   en: {
+    lockMode: 'Lock cells', lockHint: 'Tap a digit you are sure of. A locked one stays filled in.',
     weekClock: 'time {t}',
     weekWithAuto: 'with automatic notes',
     weekTiers: 'The sooner you open it, the richer it is inside: within one day’s ration of tries a pink glow, within two gold, within four purple, then blue. With the notepad, silver.',
@@ -59,6 +61,7 @@ export const WEEK_I18N = {
     cluesMore: '{n} of {total} clues, more tomorrow.', diff_easy: 'EASY', diff_medium: 'MEDIUM', diff_hard: 'HARD', newbie: 'New here? Start with the daily safe.',
   },
   sk: {
+    lockMode: 'Zamykanie políčok', lockHint: 'Ťukni na číslicu, ktorú máš istú. Zamknutá zostane vyplnená.',
     weekClock: 'čas {t}',
     weekWithAuto: 's automatickými poznámkami',
     weekTiers: 'Čím skôr trezor otvoríš, tým je vnútri bohatší: do jedného denného prídelu pokusov ružová žiara, do dvoch zlatá, do štyroch fialová, potom modrá. S poznámkovým blokom strieborná.',
@@ -88,6 +91,7 @@ export const WEEK_I18N = {
     cluesMore: '{n} z {total} indícií, ďalšie pribudnú zajtra.', diff_easy: 'ĽAHKÝ', diff_medium: 'STREDNÝ', diff_hard: 'ŤAŽKÝ', newbie: 'Prvýkrát tu? Začni denným trezorom.',
   },
   de: {
+    lockMode: 'Felder sperren', lockHint: 'Tippe auf eine Ziffer, bei der du sicher bist. Gesperrt bleibt sie stehen.',
     weekClock: 'Zeit {t}',
     weekWithAuto: 'mit automatischen Notizen',
     weekTiers: 'Je früher du ihn öffnest, desto reicher ist er innen: innerhalb einer Tagesration an Versuchen pinkes Leuchten, innerhalb von zwei gold, von vier lila, danach blau. Mit dem Notizblock silbern.',
@@ -117,6 +121,7 @@ export const WEEK_I18N = {
     cluesMore: '{n} von {total} Hinweisen, morgen kommen weitere.', diff_easy: 'LEICHT', diff_medium: 'MITTEL', diff_hard: 'SCHWER', newbie: 'Neu hier? Fang mit dem Tagestresor an.',
   },
   pl: {
+    lockMode: 'Blokowanie pól', lockHint: 'Stuknij cyfrę, której jesteś pewien. Zablokowana zostaje wpisana.',
     weekClock: 'czas {t}',
     weekWithAuto: 'z automatycznymi notatkami',
     weekTiers: 'Im wcześniej otworzysz sejf, tym bogatszy w środku: w ramach jednego dziennego przydziału prób różowa poświata, dwóch złota, czterech fioletowa, potem niebieska. Z notatnikiem srebrna.',
@@ -146,6 +151,7 @@ export const WEEK_I18N = {
     cluesMore: '{n} z {total} wskazówek, kolejne jutro.', diff_easy: 'ŁATWY', diff_medium: 'ŚREDNI', diff_hard: 'TRUDNY', newbie: 'Pierwszy raz? Zacznij od dziennego sejfu.',
   },
   es: {
+    lockMode: 'Bloquear casillas', lockHint: 'Toca un dígito del que estés seguro. Bloqueado, se queda puesto.',
     weekClock: 'tiempo {t}',
     weekWithAuto: 'con notas automáticas',
     weekTiers: 'Cuanto antes la abras, más rica por dentro: con la ración de intentos de un día brillo rosa, de dos dorado, de cuatro morado, después azul. Con el bloc de notas, plateado.',
@@ -175,6 +181,7 @@ export const WEEK_I18N = {
     cluesMore: '{n} de {total} pistas, mañana habrá más.', diff_easy: 'FÁCIL', diff_medium: 'MEDIA', diff_hard: 'DIFÍCIL', newbie: '¿Primera vez? Empieza por la caja diaria.',
   },
   fr: {
+    lockMode: 'Verrouiller des cases', lockHint: 'Touche un chiffre dont tu es sûr. Verrouillé, il reste en place.',
     weekClock: 'temps {t}',
     weekWithAuto: 'avec notes automatiques',
     weekTiers: 'Plus tôt tu l’ouvres, plus il est riche à l’intérieur : dans la ration d’essais d’un jour lueur rose, de deux jours or, de quatre violet, puis bleu. Avec le bloc-notes, argent.',
@@ -204,6 +211,7 @@ export const WEEK_I18N = {
     cluesMore: '{n} indices sur {total}, d’autres demain.', diff_easy: 'FACILE', diff_medium: 'MOYEN', diff_hard: 'DIFFICILE', newbie: 'Première fois ? Commence par le coffre du jour.',
   },
   it: {
+    lockMode: 'Blocca le caselle', lockHint: 'Tocca una cifra di cui sei sicuro. Bloccata, resta al suo posto.',
     weekClock: 'tempo {t}',
     weekWithAuto: 'con note automatiche',
     weekTiers: 'Prima la apri, più è ricca dentro: entro la razione di tentativi di un giorno bagliore rosa, di due oro, di quattro viola, poi blu. Con il blocco note, argento.',
@@ -233,6 +241,7 @@ export const WEEK_I18N = {
     cluesMore: '{n} indizi su {total}, altri domani.', diff_easy: 'FACILE', diff_medium: 'MEDIA', diff_hard: 'DIFFICILE', newbie: 'Prima volta? Inizia dalla cassaforte del giorno.',
   },
   pt: {
+    lockMode: 'Travar casas', lockHint: 'Toque num dígito de que tem certeza. Travado, ele fica preenchido.',
     weekClock: 'tempo {t}',
     weekWithAuto: 'com notas automáticas',
     weekTiers: 'Quanto antes abrir, mais rico por dentro: dentro da cota de tentativas de um dia brilho rosa, de dois dourado, de quatro roxo, depois azul. Com o bloco de notas, prateado.',

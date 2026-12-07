@@ -44,8 +44,8 @@ export async function big({ base, env }) {
     check('door opens with the code', (await ann.text('.loot')) === secret.code && (await ann.ev(`document.getElementById('door').classList.contains('open')`)));
     check('two tries, no notepad: the richest reward', (await ann.ev(`document.querySelector('.vault').dataset.tier`)) === (padAllowed(spec) ? 'silver' : 'pink'));
     const shared = await ann.ev(`(async () => { let out; navigator.clipboard.writeText = async s => { out = s; }; document.querySelector('.vault .actions button').click(); await new Promise(r => setTimeout(r, 100)); return out; })()`);
-    const shareRows = shared?.split('\n').slice(1) ?? [];
-    check('share looks like the daily one', shareRows.length === 2 && shareRows.every(r => /^[\u{1F7E8}⬛]+$/u.test(r)) && shared.includes('automatickými') === padAllowed(spec), shared);
+    const shareRows = shared?.split('\n').slice(1, -1) ?? [];
+    check('share looks like the daily one', shared?.endsWith('\nhttps://numly.cc/week') && shareRows.length === 2 &&shareRows.every(r => /^[\u{1F7E8}⬛]+$/u.test(r)) && shared.includes('automatickými') === padAllowed(spec), shared);
     await bob.go('/week');
     const board = await bob.ev(`[...document.querySelectorAll('.weekboard .rank')].map(r => r.textContent.replace(/\\s+/g, ' ').trim())`);
     check('friend sees Ann first', board?.[0]?.includes('Ann') && board[0].includes('otevřeno · 2 · 0:') && board[0].includes('blok') === padAllowed(spec), JSON.stringify(board));
@@ -89,11 +89,23 @@ export async function grid({ base, env }) {
     check('grid card', (await p.text('.weekcard h2')) === 'STĚNA SCHRÁNEK');
     check('25 cells in a wall', (await p.ev(`document.querySelectorAll('.wall input').length`)) === 25);
     check('no notes for the grid', !(await p.ev(`!!document.querySelector('.wnotes')`)));
-    const guess = secret.code.slice(0, 5) + [...secret.code.slice(5)].map(c => wrongChar(c, 10)).join('');
+    // Lock the last cell on its right digit: typing flows around it and it survives the try.
+    const lastCell = `document.querySelectorAll('.wall input')[24]`;
+    await p.ev(`${lastCell}.focus()`);
+    await p.send('Input.insertText', { text: secret.code[24] });
+    await p.ev(`document.querySelector('.lockmode').click()`);
+    await p.ev(`${lastCell}.click()`);
+    await p.ev(`document.querySelector('.lockmode').click()`);
+    check('cell locks', (await p.ev(`document.querySelectorAll('.wall input.locked').length`)) === 1);
+    const guess = secret.code.slice(0, 5) + [...secret.code.slice(5, 24)].map(c => wrongChar(c, 10)).join('');
     await p.type(guess);
-    check('row and column hits', (await p.ev(`[...document.querySelectorAll('.wall .hit')].map(e => e.textContent).join(',')`)) === '5,0,0,0,0,1,1,1,1,1');
-    check('score counter', (await p.text('.gridscore')) === '5/25');
-    await p.type(secret.code, 10000);
+    check('row and column hits', (await p.ev(`[...document.querySelectorAll('.wall .hit')].map(e => e.textContent).join(',')`)) === '5,0,0,0,1,1,1,1,1,2');
+    check('score counter', (await p.text('.gridscore')) === '6/25');
+    check('log shows rows and columns', (await p.ev(`[...document.querySelectorAll('.log .mini b')].map(e => e.textContent).join(',')`)) === '5,0,0,0,1,11112');
+    check('locked cell stays filled', (await p.ev(`${lastCell}.value + ${lastCell}.classList.contains('locked')`)) === `${secret.code[24]}true`);
+    await p.go('/week');
+    check('lock survives a reload', (await p.ev(`${lastCell}.value`)) === secret.code[24]);
+    await p.type(secret.code.slice(0, 24), 10000);
     check('wall opens', (await p.text('.loot')) === secret.code);
     check('no page errors', !p.errors.length, p.errors.join(' | '));
   } finally {

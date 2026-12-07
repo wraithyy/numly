@@ -28,6 +28,22 @@ export async function practice({ base }) {
     await p.ev(`document.querySelector('.inside .btn').click()`);
     for (let i = 0; i < 22; i++) await p.type('111', 700); // exactly the 22 tries left: one more Enter starts a new run
     check('practice: run ends when tries run out', (await p.text('#msg')).includes('000') && Boolean(await p.ev(`document.querySelector('.actions .btn.gold')`)), await p.text('#msg') + ' / ' + await left());
+
+    // The 5x5 wall: Math.random is pinned to 0, so the code is 25 zeros.
+    await p.ev(`document.getElementById('prGrid').click()`);
+    check('practice grid: 25 cells', (await p.ev(`document.querySelectorAll('.wall input').length`)) === 25);
+    const lastCell = `document.querySelectorAll('.wall input')[24]`;
+    await p.ev(`${lastCell}.focus()`);
+    await p.send('Input.insertText', { text: '0' });
+    await p.ev(`document.querySelector('.lockmode').click()`);
+    await p.ev(`${lastCell}.click()`);
+    await p.ev(`document.querySelector('.lockmode').click()`);
+    await p.type('00000' + '1'.repeat(19));
+    check('practice grid: row and column hits', (await p.ev(`[...document.querySelectorAll('.wall .hit')].map(e => e.textContent).join(',')`)) === '5,0,0,0,1,1,1,1,1,2');
+    check('practice grid: log shows rows and columns', (await p.ev(`[...document.querySelectorAll('.log .mini b')].map(e => e.textContent).join(',')`)) === '5,0,0,0,1,11112');
+    check('practice grid: locked cell stays filled', (await p.ev(`${lastCell}.value + ${lastCell}.classList.contains('locked')`)) === '0true');
+    await p.type('0'.repeat(24), 10000);
+    check('practice grid: wall opens', await p.ev(`document.querySelector('.door').classList.contains('open')`));
     check('practice: no page errors', !p.errors.length, p.errors.join(' | '));
   } finally {
     p.close();

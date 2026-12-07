@@ -14,6 +14,7 @@ export const wk = $state({
   view: null, // { week, spec, tries, solved, todayLeft, last }
   error: null,
   digits: [],
+  locks: {}, // grid cells the player is sure of ({ index: char }): they stay filled between tries
   leds: 0,
   near: null,
   wheel: 0,
@@ -36,6 +37,7 @@ export const refs = { cells: [], door: null, vault: null, fx: null };
 export const weekDoneKey = week => `numly-week-done-${week}`;
 const padUsedKey = week => `numly-week-pad-used-${week}`;
 const padOnKey = week => `numly-week-pad-on-${week}`;
+const locksKey = week => `numly-week-locks-${week}`;
 
 async function api(body) {
   const res = await fetch('/api/week', {
@@ -52,7 +54,8 @@ function apply(view, instant) {
   wk.padUsed = load(padUsedKey(view.week), false);
   wk.padOn = load(padOnKey(view.week), false);
   markPadUsed();
-  wk.digits = Array(view.spec.len).fill('');
+  wk.locks = view.solved ? {} : load(locksKey(view.week), {});
+  wk.digits = blank();
   const lastTry = view.tries.at(-1);
   wk.leds = lastTry?.hits ?? 0;
   wk.near = lastTry?.near ?? null;
@@ -82,11 +85,25 @@ export async function loadWeek() {
 
 const base = () => wk.view?.spec.base ?? 10;
 const canEdit = () => wk.view && !wk.busy && !wk.view.solved;
+const locked = i => wk.locks[i] !== undefined;
+/** An empty guess: only the locked cells are filled. */
+const blank = () => Array.from({ length: wk.view.spec.len }, (_, i) => wk.locks[i] ?? '');
+
+/** Lock the cell on its current character, or release it. An empty cell has nothing to lock. */
+export function toggleLock(index) {
+  if (!canEdit() || (!locked(index) && !wk.digits[index])) return;
+  const { [index]: was, ...rest } = wk.locks;
+  wk.locks = was === undefined ? { ...rest, [index]: wk.digits[index] } : rest;
+  store(locksKey(wk.view.week), wk.locks);
+  restartAnimation(refs.cells[index], 'tap');
+  sfx.toggle();
+  vibrate(8);
+}
 
 export const isChar = c => DIGITS.slice(0, base()).includes(c.toUpperCase());
 
 export function stepChar(index, delta) {
-  if (!canEdit()) return;
+  if (!canEdit() || locked(index)) return;
   const b = base();
   const value = wk.digits[index];
   const current = value === '' ? (delta > 0 ? -1 : b) : DIGITS.indexOf(value);
@@ -99,18 +116,22 @@ export function stepChar(index, delta) {
 export function fillFrom(index, chars, sound = 'type') {
   if (!canEdit()) return;
   const len = wk.view.spec.len;
-  let k = 0;
-  for (; k < chars.length && index + k < len; k++) {
-    wk.digits[index + k] = chars[k].toUpperCase();
-    restartAnimation(refs.cells[index + k], 'tap');
+  // Typing and pasting flow around the locked cells.
+  const skip = at => { while (at < len && locked(at)) at++; return at; };
+  let at = skip(index);
+  for (const ch of chars) {
+    if (at >= len) break;
+    wk.digits[at] = ch.toUpperCase();
+    restartAnimation(refs.cells[at], 'tap');
+    at = skip(at + 1);
   }
-  refs.cells[Math.min(index + k, len - 1)]?.focus();
+  refs.cells[Math.min(at, len - 1)]?.focus();
   sfx[sound]();
 }
 
 export function setGuess(guess) {
   if (!canEdit()) return;
-  wk.digits = [...guess];
+  wk.digits = [...guess].map((c, i) => wk.locks[i] ?? c);
   refs.cells.forEach(c => restartAnimation(c, 'tap'));
   refs.cells.at(-1)?.focus({ preventScroll: true });
   sfx.type();
@@ -174,7 +195,7 @@ export async function submit() {
   wk.wheel += 360 + result.hits * 45;
   if (!result.solved) sfx.wheel(); // a win spins the code reels instead
   if (result.hits === 0 && !result.solved) wk.misses++;
-  wk.digits = Array(spec.len).fill('');
+  wk.digits = blank();
   wk.leds = 0;
   wk.near = null;
   const reveal = () => {
@@ -195,7 +216,7 @@ export async function submit() {
     const near = result.near ? ` ${t('weekNear', { n: result.near })}.` : '';
     wk.msg = t('weekHits', { n: result.hits, len: spec.len }) + near;
     wk.busy = false;
-    refs.cells[0]?.focus();
+    refs.cells[Math.max(0, wk.digits.indexOf(''))]?.focus();
   };
   if (result.solved) return reveal(); // the win sequence lights the LEDs itself
   if (result.hits === 0) return setTimeout(() => { sfx.miss(); reveal(); }, 400);

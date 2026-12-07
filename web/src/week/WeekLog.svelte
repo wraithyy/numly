@@ -13,8 +13,8 @@
       <button type="button" class="row {r.solved || r.opened ? 'win' : r.hits === best && best > 0 ? 'best' : ''}" aria-label={ui.t('row', { g: r.guess, s: r.hits })} onclick={() => setGuess(r.guess)}>
         <span class="n">{#if r.safe !== undefined}{safeLetter(r.safe)}·{/if}#{String(r.i + 1).padStart(2, '0')}</span>
         {#if r.rows}
-          <span class="g mini">{#each r.guess.match(/.{5}/g) as line, k (k)}<span>{mask(line)}</span>{/each}</span>
-          <span class="pins">{#each r.rows as n, k (k)}<span class="pin tall">{n}</span>{/each}</span>
+          <!-- like the wall: hits per row on the right, per column below -->
+          <span class="g mini">{#each r.guess.match(/.{5}/g) as line, k (k)}<span>{mask(line)}</span><b>{r.rows[k]}</b>{/each}<b>{r.cols.join('')}</b></span>
         {:else}
           <span class="g">{mask(r.guess)}</span>
           <span class="pins">{#each { length: len } as _, k (k)}<span class="pin" class:on={k < r.hits}></span>{/each}</span>

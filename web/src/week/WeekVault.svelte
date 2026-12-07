@@ -3,7 +3,7 @@
   import HideCode from '../HideCode.svelte';
   import Wheel from '../Wheel.svelte';
   import { clockText } from '../../../shared/week.js';
-  import { wk, refs, stepChar, fillFrom, submit, isChar, msUntilNextWeek, safeLetter } from './week.svelte.js';
+  import { wk, refs, stepChar, fillFrom, submit, isChar, msUntilNextWeek, safeLetter, toggleLock } from './week.svelte.js';
 
   let { weekNo } = $props();
   const t = $derived(ui.t);
@@ -15,6 +15,7 @@
   const solvedIn = $derived(wk.view.clock?.end ? clockText(wk.view.clock.end - wk.view.clock.start, t('weekDays')) : null);
   const CHEVRON = { up: 'M3 10l8-7 8 7', down: 'M3 2l8 7 8-7' };
   const SWIPE_STEP = 22;
+  let locking = $state(false); // grid only: while on, a tap locks or releases a cell instead of editing it
 
   function onInput(e, i) {
     // Typing replaces the cell; paste spreads across the following cells.
@@ -33,7 +34,7 @@
       stepChar(i, roll);
     } else if (e.key === 'Backspace' && !wk.digits[i] && i > 0) {
       e.preventDefault();
-      wk.digits[i - 1] = '';
+      if (wk.locks[i - 1] === undefined) wk.digits[i - 1] = '';
       refs.cells[i - 1].focus();
     } else if (move >= 0 && move < spec.len) {
       e.preventDefault();
@@ -63,7 +64,7 @@
       return '\u{1F7E8}'.repeat(lit) + '⬛'.repeat(width - lit);
     }).join('\n');
     const head = [`Numly · ${t('weekMeta', { w: weekNo })}`, t('tries', { n: tries.length }), solvedIn && t('weekClock', { t: solvedIn }), wk.padUsed && `\u{1F4DD} ${t('weekWithAuto')}`].filter(Boolean).join(' · ');
-    const text = `${head}\n${rows}`;
+    const text = `${head}\n${rows}\nhttps://numly.cc/week`;
     try {
       await navigator.clipboard.writeText(text);
       shareLabel = t('copied');
@@ -110,7 +111,12 @@
     <div class="top">
       <span class="label">{label}</span>
       {#if grid}
-        <span class="gridscore" class:on={wk.leds > 0}>{wk.leds}/{spec.len}</span>
+        <span class="gridtools">
+          <button type="button" class="lockmode" aria-pressed={locking} aria-label={t('lockMode')} title={t('lockMode')} disabled={wk.view.solved} onclick={() => (locking = !locking)}>
+            <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d={locking ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.5-2'} /></svg>
+          </button>
+          <span class="gridscore" class:on={wk.leds > 0}>{wk.leds}/{spec.len}</span>
+        </span>
       {:else}
         <div class="leds" class:win={wk.ledsWin} role="img" aria-label={t('leds')}>
           {#each { length: spec.len } as _, i (i)}<span class="led small" class:on={i < wk.leds}></span>{/each}
@@ -118,6 +124,7 @@
       {/if}
     </div>
     {#if wk.near !== null}<p class="near">{t('weekNear', { n: wk.near })}</p>{/if}
+    {#if grid && locking}<p class="near">{t('lockHint')}</p>{/if}
     {#if grid}
       <!-- the last try's hits per row (right) and per column (bottom) -->
       <div class="wall" style:grid-template-columns="repeat({spec.size}, minmax(0, 1fr)) 1.6em">
@@ -153,6 +160,9 @@
     bind:this={refs.cells[i]}
     value={wk.digits[i]}
     disabled={wk.view.solved}
+    class:locked={wk.locks[i] !== undefined}
+    readonly={locking || wk.locks[i] !== undefined}
+    onclick={() => locking && toggleLock(i)}
     inputmode={spec.base === 16 ? 'text' : 'numeric'}
     autocapitalize="characters"
     autocomplete="off"
