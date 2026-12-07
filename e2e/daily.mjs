@@ -221,3 +221,34 @@ export async function transfer({ base }) {
     neu.close();
   }
 }
+
+/** One player on two devices: a game started on one is finished on the other, and both end up with the win. */
+export async function linked({ base, env }) {
+  const a = await browser(base, 9318);
+  const b = await browser(base, 9319);
+  try {
+    await a.reset('Ann');
+    // Guesses that obey every rule of the day, so this passes on any date.
+    await a.type('11234', 3000);
+    await a.type('56778', 3000);
+    // The second device plays as the same player, as after "play on another device".
+    const player = await a.ev(`localStorage.getItem('numly-player')`);
+    await b.reset('Ann');
+    await b.ev(`localStorage.setItem('numly-player', ${JSON.stringify(player)})`);
+    await b.go('/', 2500);
+    const rowsB = await b.ev(`[...document.querySelectorAll('.log .row .g')].map(g => g.textContent)`);
+    check('the other device continues today\'s game', JSON.stringify(rowsB) === JSON.stringify(['56778', '11234']), JSON.stringify(rowsB));
+    await b.type(await codeFor(gameDay(), env.SECRET), 12000);
+    check('it opens the safe there', await b.ev(`document.getElementById('door').classList.contains('open')`));
+    // Back on the first device: coming back to the screen picks up the win and the stats.
+    await a.ev(`document.dispatchEvent(new Event('visibilitychange'))`);
+    await sleep(2500);
+    check('the first device shows the safe open', await a.ev(`document.getElementById('door').classList.contains('open')`));
+    check('and counts the win once', (await a.ev(`JSON.parse(localStorage.getItem('numly-stats')).won`)) === 1, await a.ev(`localStorage.getItem('numly-stats')`));
+    check('the stats agree on both devices', (await b.ev(`JSON.parse(localStorage.getItem('numly-stats')).won`)) === 1);
+    check('no page errors', !a.errors.length && !b.errors.length, [...a.errors, ...b.errors].join(' | '));
+  } finally {
+    a.close();
+    b.close();
+  }
+}

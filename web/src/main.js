@@ -10,8 +10,12 @@ import '@fontsource/jetbrains-mono/latin-ext-500.css';
 import '@fontsource/jetbrains-mono/latin-700.css';
 import '@fontsource/jetbrains-mono/latin-ext-700.css';
 import './app.css';
+import { syncProfile } from './lib/profile.js';
 
 mount(App, { target: document.body });
+// Stats from the player's other devices; again whenever the game comes back to the screen.
+syncProfile();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncProfile(true); });
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   // When a new version's worker takes over an already-controlled page, reload once so the page

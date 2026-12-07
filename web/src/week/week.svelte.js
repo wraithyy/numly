@@ -5,6 +5,7 @@ import { restartAnimation, vibrate } from '../lib/dom.js';
 import { payoff, winSequence } from '../lib/reveal.js';
 import { load, store } from '../lib/storage.js';
 import { player, sfx, ui } from '../lib/app.svelte.js';
+import { onRemoteStats, syncProfile } from '../lib/profile.js';
 import { friends } from '../lib/friends.svelte.js';
 import { nextWeekStats, padAllowed, weekTier } from '../../../shared/week.js';
 
@@ -65,8 +66,12 @@ function apply(view, instant) {
     wk.instant = instant;
     store(weekDoneKey(view.week), true);
     // Also counts a week solved on another device: tries live on the server.
-    wk.stats = nextWeekStats(wk.stats, view.week, view.tries.length);
-    store('numly-week-stats', wk.stats);
+    const next = nextWeekStats(wk.stats, view.week, view.tries.length);
+    if (next !== wk.stats) {
+      wk.stats = next;
+      store('numly-week-stats', wk.stats);
+      syncProfile();
+    }
   }
 }
 
@@ -260,3 +265,6 @@ export function msUntilNextWeek(now = new Date()) {
 export const weekDone = week => load(weekDoneKey(week), false);
 
 export const safeLetter = i => String.fromCharCode(65 + i);
+
+// Another device of this player opened more weekly safes: show its stats here too.
+onRemoteStats('week', stats => (wk.stats = stats));

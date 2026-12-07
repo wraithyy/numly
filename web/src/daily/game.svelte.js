@@ -4,7 +4,9 @@ import { GOALS, LEN, RULES, archiveDays, consistentCodes, goalHue, goalOf, ruleO
 import { load, store } from '../lib/storage.js';
 import { restartAnimation, vibrate } from '../lib/dom.js';
 import { payoff, winSequence } from '../lib/reveal.js';
-import { sfx, ui } from '../lib/app.svelte.js';
+import { player, sfx, ui } from '../lib/app.svelte.js';
+import { onRemoteStats, syncProfile } from '../lib/profile.js';
+import { mergeDay } from '../../../shared/sync.js';
 
 export const today = localDay(); // each player's own date; the server accepts any day that is today somewhere
 // `/?day=YYYY-MM-DD` replays a past safe from the archive; anything else is today's.
@@ -266,6 +268,7 @@ async function win(code) {
     if (game.stats.last !== today && goalMet()) game.stats = { ...game.stats, badges: (game.stats.badges || 0) + 1 };
     game.stats = nextStats(game.stats, today, game.guesses.length, game.padUsed);
     store('numly-stats', game.stats);
+    syncProfile();
   }
   game.newest = true;
   game.msg = '';
@@ -285,11 +288,48 @@ async function win(code) {
 
 // ---------------------------------------------------------------- boot
 
-if (won()) {
-  game.tier = tierOf(game.guesses.length, game.padUsed);
-  game.leds = LEN;
-  game.open = true;
-  game.instant = true;
-} else {
-  game.leds = game.guesses.length ? score(game.guesses.at(-1)) : 0;
+/** Shows the saved game as it stands: the door already open if it was solved, else the last try's lamps. */
+function showSaved() {
+  if (won()) {
+    game.tier = tierOf(game.guesses.length, game.padUsed);
+    game.leds = LEN;
+    game.open = true;
+    game.instant = true;
+  } else {
+    game.leds = game.guesses.length ? score(game.guesses.at(-1)) : 0;
+  }
 }
+showSaved();
+
+/**
+ * Today's game as the server recorded it, with guesses made on the player's other devices: what was
+ * started on the phone can be finished on the computer. Never while a guess of this device is in flight.
+ */
+async function catchUp() {
+  if (archived || game.busy || !navigator.onLine) return;
+  let remote;
+  try {
+    const res = await fetch('/api/day', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player, day }) });
+    remote = res.ok ? await res.json() : null;
+  } catch {
+    return; // offline or a hiccup: this device's own record still stands
+  }
+  const merged = mergeDay({ guesses: game.guesses, hits: game.hits, pad: game.padUsed, start: game.start, end: game.end }, remote);
+  if (!merged || game.busy) return;
+  Object.assign(game, { guesses: merged.guesses, hits: merged.hits, start: merged.start, end: merged.end });
+  store(GAME_KEY, { guesses: game.guesses, hits: game.hits, rank: game.rank, start: game.start, end: game.end });
+  if (merged.pad && !game.padUsed) {
+    game.padUsed = true;
+    store(PAD_USED_KEY, true);
+  }
+  if (won() && game.stats.last !== today) {
+    if (goalMet()) game.stats = { ...game.stats, badges: (game.stats.badges || 0) + 1 };
+    game.stats = nextStats(game.stats, today, game.guesses.length, game.padUsed);
+    store('numly-stats', game.stats);
+    syncProfile();
+  }
+  showSaved();
+}
+catchUp();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') catchUp(); });
+onRemoteStats('day', stats => (game.stats = stats));

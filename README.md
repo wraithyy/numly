@@ -21,7 +21,7 @@ Built with Svelte 5 and Vite on Cloudflare Workers with a Durable Object; game r
 - **Weekly game** on `/week`: every ISO week draws one safe type and up to two modifiers, the same for everyone. See below.
 - **Reminders:** optional Web Push notifications (on iOS, from the installed app). One on Monday when a new weekly safe starts, one at 19:00 when yesterday's safe was opened and today's is not, so a streak is at stake. Both follow the player's own clock.
 - **Mutual friends, live:** share your personal link; whoever opens it sends a friend request you accept or decline. Friends see each other's tries live, counted by the server from real guesses rather than self-reported. No accounts needed.
-- **Move to another device:** from the stats, a one-time code (valid 10 minutes, rate-limited per address) carries the whole profile, including the player id, so friends and the weekly game come along. The new device always confirms first and keeps a backup of what it replaces.
+- **Play on several devices:** from the stats, a one-time code (valid 10 minutes, rate-limited per address) carries the whole profile, including the player id, to another device; the new device always confirms first and keeps a backup of what it replaces. Both devices are then the same player and stay in step: today's game resumes from the server's record of it, and stats and streaks are kept on the server and merged, the copy with more safes opened winning.
 - **Installable PWA that works offline:** history, stats and the notepad work without a connection; guesses need the server.
 - **9 languages:** cs, en, sk, de, pl, es, fr, it, pt, picked from the browser and switchable.
 

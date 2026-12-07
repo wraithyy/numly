@@ -170,3 +170,16 @@ test('stats: hidden without the key, and from anyone who does not hold it', asyn
   assert.equal((await stats('wrong', keyed)).status, 404);
   assert.deepEqual(await (await stats('k', keyed)).json(), { days: [] });
 });
+
+test('day and profile: only a valid player and a live day reach the Durable Object, under the hashed id', async () => {
+  const call = (path, body) => worker.fetch(new Request(`http://x/api/${path}`, { method: 'POST', body: JSON.stringify(body) }), env);
+  events.length = 0;
+  assert.equal((await call('day', { player: 'x', day: today })).status, 400);
+  assert.equal((await call('day', { player: 'player-abcdef12', day: '1999-01-01' })).status, 400);
+  assert.equal((await call('profile', { player: 'player-abcdef12', action: 'nope' })).status, 400);
+  assert.equal(events.length, 0);
+  await call('day', { player: 'player-abcdef12', day: today });
+  assert.deepEqual(events.at(-1).body, { pub: await publicId('player-abcdef12'), day: today });
+  await call('profile', { player: 'player-abcdef12', action: 'put', data: { day: { won: 1 } } });
+  assert.deepEqual(events.at(-1).body, { pub: await publicId('player-abcdef12'), action: 'put', data: { day: { won: 1 } } });
+});

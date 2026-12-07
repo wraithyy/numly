@@ -31,7 +31,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS seen (pub TEXT PRIMARY KEY, first TEXT NOT NULL, last TEXT NOT NULL)`,
   // ponytail: one row per (first day, days since), kept for good; prune old cohorts if the table ever matters
   `CREATE TABLE IF NOT EXISTS cohorts (first TEXT NOT NULL, age INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (first, age))`,
+  // A player's stats, so every device that plays as them shows the same streak. Opaque JSON from the app.
+  `CREATE TABLE IF NOT EXISTS profiles (pub TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER NOT NULL)`,
 ];
+const MAX_PROFILE = 8192; // bytes of JSON; real stats are well under 1 KB
 
 // Columns added after launch; re-running one only reports a duplicate column.
 const MIGRATIONS = [
@@ -122,6 +125,27 @@ export class Social {
       cohorts.set(first, age === 0 ? { ...cohort, size: n } : { ...cohort, back: { ...cohort.back, [age]: n } });
     }
     return { days: [...active.values()].sort((a, b) => a.day.localeCompare(b.day)), cohorts: [...cohorts.values()] };
+  }
+
+  /** A day as the server recorded it, for another device of the same player to continue; null if not played. */
+  dayLog(pub, day) {
+    const r = this.q(`SELECT log, pad, first_at, solved_at FROM results WHERE day = ? AND pub = ?`, day, pub)[0];
+    const log = JSON.parse(r?.log || '[]').filter(([g]) => typeof g === 'string');
+    if (!log.length) return null;
+    return { guesses: log.map(([g]) => g), hits: Object.fromEntries(log), pad: Boolean(r.pad), start: r.first_at, end: r.solved_at };
+  }
+
+  profile(pub) {
+    const r = this.q(`SELECT data FROM profiles WHERE pub = ?`, pub)[0];
+    return r ? JSON.parse(r.data) : null;
+  }
+
+  saveProfile(pub, data, at = Date.now()) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    const json = JSON.stringify(data);
+    if (json.length > MAX_PROFILE) return false;
+    this.q(`INSERT INTO profiles (pub, data, at) VALUES (?, ?, ?) ON CONFLICT(pub) DO UPDATE SET data = excluded.data, at = excluded.at`, pub, json, at);
+    return true;
   }
 
   judgeJewel(pub, day) {
@@ -427,6 +451,15 @@ export class Social {
       return Response.json(this.top(pub, day));
     }
     if (pathname === '/stats') return Response.json(this.retention());
+    if (pathname === '/day' && req.method === 'POST') {
+      const { pub, day } = await req.json();
+      return Response.json(this.dayLog(pub, day));
+    }
+    if (pathname === '/profile' && req.method === 'POST') {
+      const { pub, action, data } = await req.json();
+      if (action === 'get') return Response.json(this.profile(pub));
+      return this.saveProfile(pub, data) ? new Response(null, { status: 204 }) : Response.json({ error: 'invalid profile' }, { status: 400 });
+    }
     if (pathname === '/push-tick' && req.method === 'POST') return Response.json({ sent: await this.pushTick() });
     // Internal: a guess scored by the Worker.
     if (pathname === '/guess' && req.method === 'POST') {

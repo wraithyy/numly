@@ -159,6 +159,37 @@ async function handlePush(req, env) {
   return social(env).fetch('https://social/push', { method: 'POST', body: JSON.stringify({ action, endpoint, pub, tz, weekly, daily }) });
 }
 
+// Another device of the same player: today's game as the server recorded it. { player, day }
+async function handleDay(req, env) {
+  if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'invalid json' }, 400);
+  }
+  const { player, day } = body ?? {};
+  if (!isPlayer(player) || !isLiveDay(day)) return json({ error: 'invalid request' }, 400);
+  const res = await social(env).fetch('https://social/day', { method: 'POST', body: JSON.stringify({ pub: await publicId(player), day }) });
+  return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
+
+// A player's stats shared by their devices: { player, action: 'get' } or { player, action: 'put', data }.
+async function handleProfile(req, env) {
+  if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'invalid json' }, 400);
+  }
+  const { player, action, data } = body ?? {};
+  if (!isPlayer(player) || (action !== 'get' && action !== 'put')) return json({ error: 'invalid request' }, 400);
+  const forward = { pub: await publicId(player), action, ...(action === 'put' && { data }) };
+  const res = await social(env).fetch('https://social/profile', { method: 'POST', body: JSON.stringify(forward) });
+  return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
+
 // Daily players and return rate, for the owner only: `Authorization: Bearer <STATS_KEY>`. Without the secret set it does not exist.
 function handleStats(req, env) {
   if (!env.STATS_KEY || req.headers.get('Authorization') !== `Bearer ${env.STATS_KEY}`) return json({ error: 'not found' }, 404);
@@ -181,6 +212,8 @@ export default {
     if (pathname === '/api/transfer') return handleTransfer(req, env);
     if (pathname === '/api/top') return handleTop(req, env);
     if (pathname === '/api/stats') return handleStats(req, env);
+    if (pathname === '/api/day') return handleDay(req, env);
+    if (pathname === '/api/profile') return handleProfile(req, env);
     return env.ASSETS.fetch(req);
   },
   // Hourly cron: the Durable Object sends each reminder when it is due on its subscriber's own clock.

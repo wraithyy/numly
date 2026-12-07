@@ -196,3 +196,24 @@ test('a socket keeps the day its player said hello with, if that day is live', a
   await s.webSocketMessage(odd, JSON.stringify({ type: 'hello', player: 'player-abcdef13', name: 'Odd', day: '2027-01-01' }));
   assert.equal(odd.deserializeAttachment().day, undefined); // falls back to the server's day
 });
+
+test('a day as the server saw it: guesses in order, hits, notepad and timing, for another device to pick up', () => {
+  const s = setup();
+  assert.equal(s.dayLog(A, DAY), null);
+  s.recordGuess({ pub: A, hits: 1, at: 10, guess: '11234' }, DAY);
+  s.markPad(A, DAY);
+  s.recordGuess({ pub: A, hits: 5, at: 20, guess: '72020' }, DAY);
+  assert.deepEqual(s.dayLog(A, DAY), { guesses: ['11234', '72020'], hits: { 11234: 1, 72020: 5 }, pad: true, start: 10, end: 20 });
+  assert.equal(s.dayLog(B, DAY), null);
+});
+
+test('a profile is kept per player: stored, read back, size-capped and only as an object', () => {
+  const s = setup();
+  assert.deepEqual(s.profile(A), null);
+  assert.equal(s.saveProfile(A, { day: { won: 3 } }), true);
+  assert.deepEqual(s.profile(A), { day: { won: 3 } });
+  assert.equal(s.saveProfile(A, 'nope'), false);
+  assert.equal(s.saveProfile(A, { day: 'x'.repeat(20000) }), false);
+  assert.deepEqual(s.profile(A), { day: { won: 3 } });
+  assert.equal(s.profile(B), null);
+});
