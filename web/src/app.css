@@ -227,13 +227,13 @@ h1 {
 
 /* history */
 /*
- * The history is a paper tape the safe prints: a steel housing with a slot, and under it the tape,
- * newest line at the top where it leaves the slot. Rows are tight because the tape is read while
+ * The history is a paper tape the safe prints: a steel housing with a slot along its bottom edge, and the tape
+ * coming out of the slot over the housing's lip, newest line at the top. Rows are tight because the tape is read while
  * the next guess is typed. The paper keeps its own colours in both themes.
  */
 .logplate { --ink: #2b241a; --paper: #ddd3b8; position: relative; margin-top: 14px; filter: drop-shadow(0 14px 12px rgba(0,0,0,.5)); }
 .printer {
-  position: relative; z-index: 1; padding: 9px 12px 15px; border-radius: 14px 14px 7px 7px;
+  position: relative; padding: 9px 12px 22px; border-radius: 14px;
   background: repeating-linear-gradient(90deg, var(--brush) 0 1px, transparent 1px 3px), linear-gradient(160deg, var(--steel-1), var(--steel-2));
   border: 1px solid rgba(0,0,0,.6);
   box-shadow: inset 0 2px 0 rgba(255,255,255,.2), inset 0 -2px 0 rgba(0,0,0,.4);
@@ -244,20 +244,22 @@ h1 {
   background: var(--r) 0 0/9px 9px no-repeat, var(--r) 100% 0/9px 9px no-repeat;
 }
 .printer::after { /* the slot the tape leaves by */
-  content: ""; position: absolute; left: 30px; right: 30px; bottom: 5px; height: 6px; border-radius: 3px;
-  background: #040405; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(255,255,255,.16);
+  content: ""; position: absolute; left: 17px; right: 17px; bottom: 6px; height: 10px; border-radius: 5px;
+  background: linear-gradient(#000, #0d0d0f); box-shadow: inset 0 3px 4px #000, 0 1px 0 rgba(255,255,255,.18);
 }
 .printer .label { display: block; padding: 1px 18px 0; font-size: 13px; text-transform: uppercase; }
 .log {
-  list-style: none; position: relative; margin: -9px 22px 0; padding: 12px 22px 18px; display: flex; flex-direction: column;
+  /* the top edge sits halfway into the slot, so the paper is seen leaving it, in front of the lip */
+  list-style: none; position: relative; z-index: 1; margin: -11px 22px 0; padding: 12px 22px 18px; display: flex; flex-direction: column;
   color: var(--ink);
   background:
     linear-gradient(rgba(0,0,0,.4), transparent 16px),
     linear-gradient(transparent 82%, rgba(60,40,10,.12)), /* the free end curls up a little */
-    radial-gradient(circle at 10px 50%, var(--bg) 0 3px, rgba(0,0,0,.25) 3.6px, transparent 4.2px) left top / 20px 18px repeat-y,
-    radial-gradient(circle at calc(100% - 10px) 50%, var(--bg) 0 3px, rgba(0,0,0,.25) 3.6px, transparent 4.2px) right top / 20px 18px repeat-y,
+    /* holes and grain are pinned to the free end, so they travel down with the paper as it feeds */
+    radial-gradient(circle at 10px 50%, var(--bg) 0 3px, rgba(0,0,0,.25) 3.6px, transparent 4.2px) left bottom / 20px 18px repeat-y,
+    radial-gradient(circle at calc(100% - 10px) 50%, var(--bg) 0 3px, rgba(0,0,0,.25) 3.6px, transparent 4.2px) right bottom / 20px 18px repeat-y,
     linear-gradient(90deg, rgba(0,0,0,.1), transparent 9%, transparent 91%, rgba(0,0,0,.1)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .5' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .5' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E") left bottom / 200px 200px,
     var(--paper);
   /* torn off along a zigzag */
   -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 10px 51% repeat-x, linear-gradient(#000 0 0) top / 100% 51% no-repeat;
