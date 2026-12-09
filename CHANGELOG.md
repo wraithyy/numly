@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/wraithyy/numly/compare/v1.0.2...v1.1.0) (2026-12-09)
+
+
+### Features
+
+* view transitions between pages and dialogs ([0b169cb](https://github.com/wraithyy/numly/commit/0b169cb4bf0f166fc211f9f2f33c1d006051858c))
+* view transitions between pages and dialogs ([dae328a](https://github.com/wraithyy/numly/commit/dae328a235a4dcf98876dd46c9151e7fae3ab9dd))
+
 ## [1.0.2](https://github.com/wraithyy/numly/compare/v1.0.1...v1.0.2) (2026-12-07)
 
 
