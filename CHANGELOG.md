@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/wraithyy/numly/compare/v1.1.0...v1.2.0) (2026-12-09)
+
+
+### Features
+
+* one leaderboard dialog for friends and everyone ([#8](https://github.com/wraithyy/numly/issues/8)) ([a9bb881](https://github.com/wraithyy/numly/commit/a9bb881bb41891200e72466921eafdf097895c83))
+
 ## [1.1.0](https://github.com/wraithyy/numly/compare/v1.0.2...v1.1.0) (2026-12-09)
 
 
