@@ -1,4 +1,5 @@
 <script>
+  import { openDialog } from './lib/dom.js';
   import { formatCode } from '../../shared/transfer.js';
   import { player, ui } from './lib/app.svelte.js';
   import { transfer, createCode, claim, localWins, applyProfile, backups, restoreBackup } from './lib/transfer.svelte.js';
@@ -19,7 +20,7 @@
       error = '';
       pending = null;
       saved = backups();
-      dialog.showModal();
+      openDialog(dialog);
       if (transfer.auto) {
         transfer.auto = false;
         run(async () => {

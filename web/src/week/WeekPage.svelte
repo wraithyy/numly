@@ -3,6 +3,7 @@
   import Header from '../Header.svelte';
   import FriendsDialog from '../FriendsDialog.svelte';
   import WeekVault from './WeekVault.svelte';
+  import Wheel from '../Wheel.svelte';
   import WeekLog from './WeekLog.svelte';
   import HideCode from '../HideCode.svelte';
   import RemindOffer from '../daily/RemindOffer.svelte';
@@ -71,6 +72,20 @@
   />
 
   {#if !wk.view}
+    <!-- An empty door holds the safe's place, so the page transition has a safe to carry over while /api/week answers. -->
+    {#if !wk.error}
+      <!-- built like the real door (tray, empty cells, dial, bolts) so its height matches and nothing in it can be used -->
+      <div class="vault" aria-hidden="true" inert>
+        <div class="door skeleton">
+          <div class="top"></div>
+          <div class="otp long">
+            {#each { length: 5 } as _, i (i)}<div class="slot"><i class="nudge"></i><input disabled /><i class="nudge"></i></div>{/each}
+          </div>
+          <div class="base"><Wheel angle={0} disabled label="" /><span class="hint">&nbsp;</span></div>
+          <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
+        </div>
+      </div>
+    {/if}
     <p id="msg" role="status">{wk.error ? t('offline') : t('loading')}</p>
   {:else}
     <section class="weekcard">

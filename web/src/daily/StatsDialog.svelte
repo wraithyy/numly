@@ -1,14 +1,16 @@
 <script>
+  import { openDialog } from '../lib/dom.js';
   import { LEN, archiveDays, avgTries, dayNumber, streakNow } from '../../../shared/logic.js';
   import { ui } from '../lib/app.svelte.js';
   import { load } from '../lib/storage.js';
   import { transfer } from '../lib/transfer.svelte.js';
+  import { friends } from '../lib/friends.svelte.js';
   import { game, today, day, archived, won } from './game.svelte.js';
 
   let dialog, days = $state([]);
   export const show = () => {
     days = archiveDays(today).map(d => ({ d, ...dayState(d) })); // fresh on every open: other tabs may have played
-    dialog.showModal();
+    openDialog(dialog);
   };
   const t = $derived(ui.t);
 
@@ -55,6 +57,8 @@
       {/each}
     </ul>
   {/if}
+  <!-- the public top lives with the friends, where a nickname puts the player on it by name -->
+  <button type="button" class="linkbtn toplink" onclick={() => (friends.open = 'day')}>{t('topOpen')}</button>
   <button type="button" class="linkbtn transferlink" onclick={() => (transfer.open = true)}>{t('trOpen')}</button>
   <form method="dialog"><button class="btn gold wide">{t('close')}</button></form>
 </dialog>

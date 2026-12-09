@@ -1,4 +1,5 @@
 <script>
+  import { openDialog } from './lib/dom.js';
   // The notepad switch. Turning it on for the first time in a game is recorded in the result,
   // so that one switch-on asks first; switching off, or on again once recorded, does not.
   import { ui } from './lib/app.svelte.js';
@@ -10,7 +11,7 @@
   function click() {
     if (on || !ask) return toggle();
     dialog.returnValue = ''; // Escape keeps the previous value
-    dialog.showModal();
+    openDialog(dialog);
   }
   const closed = () => dialog.returnValue === 'on' && toggle();
 </script>

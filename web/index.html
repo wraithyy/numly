@@ -21,10 +21,21 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Before first render, or pagereveal is missed: tells the CSS which way to slide. -->
-  <script>addEventListener('pagereveal', e => e.viewTransition?.types.add(location.pathname === '/' && !/[?&]day=/.test(location.search) ? 'back' : 'forward'));</script>
+  <script>addEventListener('pagereveal', e => {
+    if (!e.viewTransition) return;
+    // Kept for the page's own transitions, which must wait for this one or they cut it short.
+    globalThis.numlyReveal = e.viewTransition;
+    // Left to right as the tabs read; an archived day sits just after today, privacy and changelog after the tabs.
+    const rank = u => ({ '/': 0, '/week': 1, '/practice': 2 }[u.pathname] ?? 3) + (/[?&]day=/.test(u.search) ? .5 : 0);
+    // Navigation API knows where we came from; without it, only the way home counts as back.
+    const from = globalThis.navigation?.activation?.from?.url;
+    const back = from ? rank(location) < rank(new URL(from)) : location.pathname === '/' && !/[?&]day=/.test(location.search);
+    e.viewTransition.types.add(back ? 'back' : 'forward');
+  });</script>
+  <!-- Render-blocking: otherwise the browser paints the empty body first and the page transition captures that blank page. -->
+  <script type="module" src="/src/main.js" blocking="render"></script>
 </head>
 <body>
-<script type="module" src="/src/main.js"></script>
   <!-- Cloudflare Web Analytics: one site token per domain, both served by this build. Tokens are public by design. gitleaks:allow -->
   <script>{
     const token = { 'numly.cc': 'b15b5c65c3304a44a1bd5d40a45016fa', 'numly.jkvapil.cz': '33a58a1406ea44ec9e6b952bc139eadd' }[location.hostname]; // gitleaks:allow
