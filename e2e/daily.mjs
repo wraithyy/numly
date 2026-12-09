@@ -30,6 +30,7 @@ export async function daily({ base, env }) {
     check('log row', (await p.text('.log .row .g')) === wrong);
 
     await p.ev(`document.getElementById('padBtn').click()`);
+    await sleep(400); // the dialog opens at the end of its view transition
     check('switching the notepad on asks first', await p.ev(`document.querySelector('.pad dialog').open`));
     await p.ev(`document.querySelector('.pad dialog .btn:not(.gold)').click()`);
     await sleep(200);

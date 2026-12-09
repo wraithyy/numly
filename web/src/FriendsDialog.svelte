@@ -1,4 +1,5 @@
 <script>
+  import { openDialog } from './lib/dom.js';
   import { ui } from './lib/app.svelte.js';
   import { clockText, solveTime } from '../../shared/week.js';
   import { goalHue, goalOf, localDay } from '../../shared/logic.js';
@@ -18,8 +19,9 @@
   }
 
   export function show() {
+    jump = false;
     friends.notice = null;
-    dialog.showModal();
+    openDialog(dialog);
     refresh();
     loadTop();
   }
@@ -42,11 +44,26 @@
   const rows = $derived(week ? friends.week.rows : friends.rows);
   const board = $derived(tab === 'week' ? top?.week : top?.day);
 
+  // Opened from the stats: scroll to the public top once the dialog is open and the top has loaded
+  // (it needs a nickname to show at all, so the jump may never happen).
+  let jump = $state(false);
+  let topTitle = $state();
+  function land() {
+    if (!jump || !topTitle || !dialog.open) return;
+    jump = false;
+    topTitle.scrollIntoView({ block: 'start' });
+  }
+  $effect(land);
+
   // A friend link arrived: open right away so the player sees what happens with it.
   $effect(() => {
     if (friends.open && dialog && !dialog.open) {
+      if (typeof friends.open === 'string') {
+        tab = friends.open;
+        jump = true;
+      }
       friends.open = false;
-      dialog.showModal();
+      openDialog(dialog)?.then(land);
       loadTop();
     }
   });
@@ -146,7 +163,7 @@
       {/key}
 
       {#if board}
-        <h3 class="subtitle">{t('topTitle')} · {t(tab === 'week' ? 'tabWeek' : 'tabDay').toLowerCase()}</h3>
+        <h3 class="subtitle" bind:this={topTitle}>{t('topTitle')} · {t(tab === 'week' ? 'tabWeek' : 'tabDay').toLowerCase()}</h3>
         <ol class="ranks" class:jewels={tab !== 'week'} id="topRanks">
           {#each board.top as r, i (i)}
             <li class="rank solved" class:me={r.me}>

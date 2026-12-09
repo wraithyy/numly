@@ -1,4 +1,5 @@
 <script>
+  import { openDialog } from './lib/dom.js';
   // How to add the game to the home screen where the browser offers no install prompt (Safari on iOS above all).
   // On iPhone the home screen app gets its own storage, so a profile already played here goes along as a code.
   import { formatCode } from '../../shared/transfer.js';
@@ -7,7 +8,7 @@
   import { createCode, localWins } from './lib/transfer.svelte.js';
 
   let dialog;
-  export const show = () => dialog.showModal();
+  export const show = () => openDialog(dialog);
   const t = $derived(ui.t);
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const hasProfile = localWins() > 0 || Boolean(load('numly-name', ''));

@@ -35,12 +35,17 @@ header .sub { align-items: flex-end; margin-top: 6px; }
 header .meta { flex: 1; min-width: 0; margin: 0; }
 header .badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; }
 header .tools { flex: none; flex-wrap: nowrap; }
-header .games { grid-template-columns: repeat(3, 1fr); margin: 14px 0 0; overflow: visible; }
+header .games { position: relative; grid-template-columns: repeat(3, 1fr); margin: 14px 0 0; overflow: visible; }
 .games a { position: relative; padding: 9px 4px; text-align: center; font-weight: 700; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .games a + a { border-left: 1px solid var(--line); }
-.games a:first-child { border-radius: 8px 0 0 8px; }
-.games a:last-child { border-radius: 0 8px 8px 0; }
-.games a.on { background: var(--plate); color: var(--brass); }
+.games a:first-of-type { border-radius: 8px 0 0 8px; }
+.games a:last-of-type { border-radius: 0 8px 8px 0; }
+.games a.on { color: var(--brass); }
+/* rounded only on the outer side of the first and last tab, like the tabs themselves */
+.games .plate {
+  position: absolute; inset-block: 0; left: calc(var(--i) * 100% / 3); width: calc(100% / 3); background: var(--plate);
+  border-radius: calc(8px * (1 - min(var(--i), 1))) calc(8px * max(var(--i) - 1, 0)) calc(8px * max(var(--i) - 1, 0)) calc(8px * (1 - min(var(--i), 1)));
+}
 .games a:hover, .games a:focus-visible { color: var(--fg); }
 .games a.on:hover, .games a.on:focus-visible { color: var(--brass-hi); }
 .games .dot { display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--glow); vertical-align: 1px; }
@@ -403,6 +408,31 @@ header { view-transition-name: header; position: relative; z-index: 10; } /* the
 ::view-transition-new(root) { animation: 260ms cubic-bezier(.2, .8, .2, 1) both vt-in; }
 html:active-view-transition-type(back)::view-transition-old(root) { animation-name: vt-out-back; }
 html:active-view-transition-type(back)::view-transition-new(root) { animation-name: vt-in-back; }
+/* The lit plate slides under the tabs, whose labels are lifted out of the header so the plate never covers them;
+   the safe keeps its own snapshot and glides to where it sits on the next page while the rest slides past. */
+.games .plate { view-transition-name: tab-plate; }
+#tabDay { view-transition-name: tab-day; }
+#tabWeek { view-transition-name: tab-week; }
+#tabPractice { view-transition-name: tab-practice; }
+.games a { view-transition-class: tab; }
+.vault { view-transition-name: vault; }
+::view-transition-group(tab-plate), ::view-transition-group(vault) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-group(.tab) { animation-duration: 260ms; }
+/* The weekly safe only appears once /api/week answers, after the snapshot: a safe with no partner slides with its page. */
+::view-transition-old(vault):only-child { animation: 180ms ease-in both vt-out; }
+::view-transition-new(vault):only-child { animation: 260ms cubic-bezier(.2, .8, .2, 1) both vt-in; }
+html:active-view-transition-type(back)::view-transition-old(vault):only-child { animation-name: vt-out-back; }
+html:active-view-transition-type(back)::view-transition-new(vault):only-child { animation-name: vt-in-back; }
+/* Changes within a page (the week's data arriving, a dialog opening): the page only cross-fades in place,
+   while the safe moves under its card or the dialog grows out of the button that opened it. */
+html:active-view-transition-type(fade, dialog)::view-transition-old(root) { animation: 200ms ease-out both vt-fade-out; }
+html:active-view-transition-type(fade, dialog)::view-transition-new(root) { animation: 200ms ease-out both vt-fade-in; }
+/* Named parts would be lifted above the dialog and its backdrop: a dialog's transition keeps them in the page. */
+html:active-view-transition-type(dialog) :is(header, .games .plate, .games a, .vault) { view-transition-name: none; }
+::view-transition-group(dialog) { animation-duration: 300ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(dialog), ::view-transition-new(dialog) { animation-duration: 220ms; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
 @keyframes vt-out { to { opacity: 0; transform: translateX(-24px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateX(32px); } }
 @keyframes vt-out-back { to { opacity: 0; transform: translateX(24px); } }
@@ -697,7 +727,7 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation-na
 :is(.tierdots, .tierlegend) .blue { background: #5cb8ff; }
 :is(.tierdots, .tierlegend) .silver { background: #cfd6de; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
 /* profile transfer */
-.transferlink { display: block; margin: 14px auto 0; }
+.transferlink, .toplink { display: block; margin: 14px auto 0; }
 .trcode { margin: 6px 0 4px; text-align: center; font: 700 34px/1.2 var(--mono); letter-spacing: .12em; color: var(--amber-ink); font-variant-numeric: tabular-nums; user-select: all; }
 .transferdlg .nameform input { text-transform: uppercase; letter-spacing: .12em; }
 .transferdlg .note.bad { color: var(--bad-ink); }

@@ -101,6 +101,8 @@
     </div>
   </div>
   <nav class="seg games">
+    <!-- the lit plate is its own element so the page transition can slide it to the next tab -->
+    <span class="plate" style:--i={['day', 'week', 'practice'].indexOf(here)}></span>
     <a id="tabDay" href="/" class:on={here === 'day'} aria-current={here === 'day' && !archived ? 'page' : undefined}>{t('tabDay')}</a>
     <a id="tabWeek" href="/week" class:on={here === 'week'} aria-current={here === 'week' ? 'page' : undefined}>
       {t('tabWeek')}{#if weekDot && here !== 'week'}<span class="dot"></span>{/if}

@@ -15,13 +15,20 @@ function serviceWorker() {
   };
 }
 
+// The build re-emits the entry <script> and drops blocking="render"; put it back, or page transitions capture a blank body.
+const renderBlockingEntry = {
+  name: 'numly-render-blocking-entry',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: html => html.replace('<script type="module" crossorigin', '<script type="module" blocking="render" crossorigin') },
+};
+
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 export default defineConfig({
   root: 'web',
   // release-please bumps package.json; the footer shows the version beside the changelog link
   define: { __VERSION__: JSON.stringify(version) },
-  plugins: [svelte(), serviceWorker()],
+  plugins: [svelte(), serviceWorker(), renderBlockingEntry],
   build: { outDir: '../dist', emptyOutDir: true },
   // `npm run dev` runs the Worker on 8790; the API (including the WebSocket) is proxied to it.
   server: { port: 5173, proxy: { '/api': { target: 'http://127.0.0.1:8790', ws: true } } },

@@ -1,10 +1,11 @@
 <script>
+  import { openDialog } from '../lib/dom.js';
   import { ui } from '../lib/app.svelte.js';
   import { store } from '../lib/storage.js';
   import { refs, won } from './game.svelte.js';
 
   let dialog;
-  export const show = () => dialog.showModal();
+  export const show = () => openDialog(dialog);
   const t = $derived(ui.t);
 
   function onClose() {

@@ -1,5 +1,6 @@
 // Weekly game state. The server holds everything (tries, limits, the code); this mirrors its view
 // and runs the reveal. Tries are stored server-side, so the week continues on any device.
+import { tick } from 'svelte';
 import { localDay, msUntilLocalMidnight } from '../../../shared/logic.js';
 import { restartAnimation, vibrate } from '../lib/dom.js';
 import { payoff, winSequence } from '../lib/reveal.js';
@@ -79,7 +80,18 @@ export async function loadWeek() {
   try {
     const { ok, data } = await api({ action: 'view' });
     if (!ok) throw new Error(data.error);
-    apply(data, true);
+    // First load only: the placeholder door glides to where the real safe lands, below the week's card.
+    if (wk.view || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply(data, true);
+    await globalThis.numlyReveal?.finished;
+    const vt = document.startViewTransition({
+      update: async () => {
+        apply(data, true);
+        await tick();
+      },
+      types: ['fade'],
+    });
+    vt.ready.catch(() => {}); // skipped by a dialog opening meanwhile: the data still lands
+    await vt.updateCallbackDone;
   } catch (err) {
     console.error('Week view failed:', err);
     wk.error = 'offline';
