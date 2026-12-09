@@ -63,7 +63,15 @@ export async function daily({ base, env }) {
     await p.ev(`document.getElementById('statsBtn').click()`);
     await sleep(200);
     check('stats', (await p.text('#stats .tiles b')) === '1' && (await p.ev(`document.querySelector('#stats .bar.today')?.classList.contains('silver')`)) && (await p.text('#stats .tiles div:nth-child(4) b')) === '2');
-    await p.ev(`document.getElementById('stats').close()`);
+    await p.ev(`document.querySelector('#stats .toplink').click()`);
+    await sleep(1200);
+    const scopeOn = () => p.ev(`document.querySelector('#scope [aria-pressed="true"]')?.textContent.trim()`);
+    check('stats link opens everyone\'s leaderboard, with me on it', (await scopeOn()) === 'Všichni' && (await p.ev(`!!document.querySelector('#topRanks .rank.me')`)), await scopeOn());
+    await p.ev(`document.getElementById('friends').close(); document.getElementById('stats').close()`);
+    await p.ev(`document.getElementById('friendsBtn').click()`);
+    await sleep(400);
+    check('without a nickname the leaderboard opens on everyone', (await scopeOn()) === 'Všichni');
+    await p.ev(`document.getElementById('friends').close()`);
     await p.ev(`(() => { const s = document.getElementById('lang'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await sleep(100);
     check('language switch', (await p.text('.meta')).startsWith('Daily safe'));
@@ -165,6 +173,8 @@ export async function friendsLate({ base }) {
     await bob.ev(`document.getElementById('friendsBtn').click()`);
     await sleep(500);
     check('still there after a reload', (await rows(bob)).some(r => r.includes('Ann') && r.includes('2')), JSON.stringify(await rows(bob)));
+    await bob.ev(`document.querySelector('#scope button:last-child').click()`);
+    await sleep(200);
     check('nobody opened yet: the public top says so', (await bob.text('#topRanks'))?.includes('nikdo'), await bob.text('#topRanks'));
   } finally {
     ann.close();
@@ -188,10 +198,10 @@ export async function transfer({ base }) {
     const oldPlayer = await old.ev(`JSON.parse(localStorage.getItem('numly-player'))`);
     const newPlayer = await neu.ev(`JSON.parse(localStorage.getItem('numly-player'))`);
 
-    await old.ev(`document.getElementById('statsBtn').click()`);
+    await old.ev(`document.getElementById('settingsBtn').click()`);
     await old.ev(`document.querySelector('.transferlink').click()`);
     await sleep(200);
-    check('transfer dialog opens from the stats', await old.ev(`document.querySelector('.transferdlg').open`));
+    check('transfer dialog opens from the settings', await old.ev(`document.querySelector('.transferdlg').open`));
     await old.ev(`document.querySelector('.transferdlg .btn.gold').click()`);
     await sleep(800);
     const code = await old.text('.trcode');
@@ -208,7 +218,7 @@ export async function transfer({ base }) {
     check('stats came along', (await neu.ev(`JSON.parse(localStorage.getItem('numly-stats')).won`)) === 7 && (await neu.ev(`JSON.parse(localStorage.getItem('numly-name'))`)) === 'Ann');
     check('the replaced profile is kept as a backup', (await neu.ev(`JSON.parse(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('numly-backup-'))))['numly-stats']).won`)) === 1);
 
-    await neu.ev(`document.getElementById('statsBtn').click(); document.querySelector('.transferlink').click()`);
+    await neu.ev(`document.getElementById('settingsBtn').click(); document.querySelector('.transferlink').click()`);
     await sleep(200);
     await neu.ev(`(() => { const i = document.getElementById('trInput'); i.value = '${code}'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.transferdlg .nameform button').click(); })()`);
     await sleep(800);

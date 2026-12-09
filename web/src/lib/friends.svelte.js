@@ -23,7 +23,7 @@ export const friends = $state({
   rev: 0, // bumps on every update so the list re-renders and the flash replays
   status: 'off', // on | connecting | off
   notice: null, // { key, vars, ok }
-  open: false, // the dialog should open: true for a friend link, 'day' or 'week' to land on that game's public top
+  open: false, // the dialog should open: true for a friend link, 'day' or 'week' to land on everyone's results for that game
 });
 
 let padUsed = () => false;

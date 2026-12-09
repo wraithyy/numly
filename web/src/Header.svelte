@@ -2,6 +2,7 @@
   import { LANGS, I18N } from './lib/i18n.js';
   import { ui, setLang, toggleMute, sfx } from './lib/app.svelte.js';
   import { friends } from './lib/friends.svelte.js';
+  import { transfer } from './lib/transfer.svelte.js';
   import InstallDialog from './InstallDialog.svelte';
   import WeekPush from './week/WeekPush.svelte';
   import { onOldHost } from './lib/host.js';
@@ -65,8 +66,9 @@
     <p class="meta">{meta}</p>
     <div class="tools">
     {#if onFriends}
-    <button class="icon" id="friendsBtn" aria-label={t('friendsTitle')} title={t('friendsTitle')} onclick={onFriends}>
-      <svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a7 7 0 0 1 14 0v1M16 3.5a4 4 0 0 1 0 7M22 21v-1a7 7 0 0 0-4-6.3" /></svg>
+    <!-- the leaderboard: friends and everyone; the badge counts friend requests waiting there -->
+    <button class="icon" id="friendsBtn" aria-label={t('boardTitle')} title={t('boardTitle')} onclick={onFriends}>
+      <svg viewBox="0 0 24 24"><path d="M3 20v-6h6v6M9 20V8h6v12M15 20v-9h6v9M2 20h20M12 2.5l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 4.6l2-.3z" /></svg>
       {#if friends.incoming.length}<span class="badge" id="friendsBadge">{friends.incoming.length}</span>{/if}
     </button>
     {/if}
@@ -96,6 +98,8 @@
         <!-- reminders sit with the other set-once switches; each hides itself where push is unavailable -->
         <WeekPush kind="daily" />
         <WeekPush kind="weekly" />
+        <!-- moving the game to another device belongs with the player's own setup, not the numbers -->
+        <button type="button" class="linkbtn transferlink" onclick={() => (transfer.open = true)}>{t('trOpen')}</button>
       </div>
     </details>
     </div>

@@ -23,6 +23,10 @@ export async function big({ base, env }) {
     check('card shows the type and modifiers', (await ann.text('.weekcard h2')) === 'VELKÝ TREZOR' && (await ann.ev(`document.querySelectorAll('.mods li').length`)) === spec.mods.length);
     check('cells match the code length', (await ann.ev(`document.querySelectorAll('.otp input').length`)) === spec.len);
     check('daily ration shown', (await ann.text('.limits')).includes(`dnes zbývá ${spec.perDay}`));
+    await ann.ev(`document.getElementById('friendsBtn').click()`);
+    await sleep(400);
+    check('the week page opens the leaderboard on the week, among friends', await ann.ev(`[...document.querySelectorAll('#friends .seg [aria-pressed="true"]')].map(b => b.textContent.trim()).join('|')`) === 'Týden|Přátelé');
+    await ann.ev(`document.getElementById('friends').close()`);
     check('last week revealed', /\S/.test(await ann.text('.lastweek code')));
 
     await ann.type([...secret.code].reverse().join(''));
