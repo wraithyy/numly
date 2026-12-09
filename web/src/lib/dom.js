@@ -39,7 +39,6 @@ function morph(a, b, change) {
   // A transition started right after this one skips it: the swap still happens, only without the animation.
   vt.ready.catch(() => {});
   vt.finished.finally(() => (b.style.viewTransitionName = ''));
-  return vt.updateCallbackDone;
 }
 
 function close(dialog, value) {
@@ -48,7 +47,7 @@ function close(dialog, value) {
   morph(dialog, el, () => dialog.close(value));
 }
 
-/** showModal(), morphing from the button just clicked; its Close button and Escape morph back. Resolves once open. */
+/** showModal(), morphing from the button just clicked; its Close button and Escape morph back. */
 export function openDialog(dialog) {
   if (dialog.open) return;
   const recent = lastClick && performance.now() - lastClick.at < 1000 ? lastClick.el : null;
@@ -72,5 +71,5 @@ export function openDialog(dialog) {
     return dialog.showModal();
   }
   origin.set(dialog, recent);
-  return morph(recent, dialog, () => dialog.showModal());
+  morph(recent, dialog, () => dialog.showModal());
 }

@@ -122,7 +122,7 @@
   {/if}
 </main>
 
-<FriendsDialog bind:this={friendsDlg} />
+<FriendsDialog bind:this={friendsDlg} game="week" />
 <WeekHelp bind:this={help} />
 <WeekStats bind:this={stats} />
 <canvas id="fx" bind:this={refs.fx}></canvas>

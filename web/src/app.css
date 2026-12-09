@@ -48,13 +48,14 @@ header .games { position: relative; grid-template-columns: repeat(3, 1fr); margi
 }
 .games a:hover, .games a:focus-visible { color: var(--fg); }
 .games a.on:hover, .games a.on:focus-visible { color: var(--brass-hi); }
-.games .dot { display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--glow); vertical-align: 1px; }
+.games .dot, .boardtabs .dot { display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--glow); vertical-align: 1px; }
 /* sound and language behind one button */
 .settings { position: relative; }
 .settings summary { list-style: none; cursor: pointer; }
 .settings summary::-webkit-details-marker { display: none; }
 .settings[open] summary { color: var(--brass); border-color: var(--brass); }
 .settings .panel { position: absolute; z-index: 5; top: calc(100% + 8px); right: 0; display: grid; gap: 14px; width: min(260px, calc(100vw - 32px)); padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+.settings .transferlink { margin: 0; justify-self: start; text-align: left; }
 .settings .toggle { font-size: 14px; }
 .settings label { display: grid; gap: 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .settings .lang { max-width: none; width: 100%; }
@@ -456,6 +457,9 @@ html:active-view-transition-type(dialog) :is(header, .games .plate, .games a, .v
 .friendsdlg .note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
 .friendsdlg .note.ok { color: #6fd08c; }
 .friendsdlg h2 { margin: 0; }
+/* which game, and whose results: two small switches side by side */
+.boardtabs { display: flex; gap: 8px; margin: 14px 0 4px; }
+.boardtabs .seg { flex: 1; margin: 0; }
 .friendsdlg .ranks { margin-bottom: 4px; }
 .friendsdlg > form[method=dialog] { margin-top: 18px; }
 .live { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .2em; color: var(--muted); }

@@ -76,6 +76,6 @@
 </main>
 
 <HelpDialog bind:this={help} />
-<FriendsDialog bind:this={friendsDlg} />
+<FriendsDialog bind:this={friendsDlg} game="day" />
 <StatsDialog bind:this={stats} />
 <canvas id="fx" bind:this={refs.fx}></canvas>

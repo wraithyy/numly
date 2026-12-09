@@ -7,6 +7,8 @@
   const hue = goalHue(goal);
   import { friends, setName, accept, reject, cancel, unfriend, friendLink, requestFrom, refresh } from './lib/friends.svelte.js';
 
+  /** game: the page's own game ('day' | 'week'), which the dialog opens on. */
+  let { game = 'day' } = $props();
   let dialog;
   let nameInput = $state();
   let editing = $state(false);
@@ -19,15 +21,18 @@
   }
 
   export function show() {
-    jump = false;
+    tab = game;
+    // Without a nickname there are no friends yet (the invite link carries it): everyone first.
+    scope = friends.name ? 'friends' : 'all';
     friends.notice = null;
     openDialog(dialog);
     refresh();
     loadTop();
   }
 
-  // Friends today or this week, and the public top for the same game.
+  // Which game (today or this week) and whose results: the player's friends or everyone.
   let tab = $state('day');
+  let scope = $state('friends');
   let top = $state(null);
   const TOP_N = 10;
   async function loadTop() {
@@ -44,26 +49,15 @@
   const rows = $derived(week ? friends.week.rows : friends.rows);
   const board = $derived(tab === 'week' ? top?.week : top?.day);
 
-  // Opened from the stats: scroll to the public top once the dialog is open and the top has loaded
-  // (it needs a nickname to show at all, so the jump may never happen).
-  let jump = $state(false);
-  let topTitle = $state();
-  function land() {
-    if (!jump || !topTitle || !dialog.open) return;
-    jump = false;
-    topTitle.scrollIntoView({ block: 'start' });
-  }
-  $effect(land);
-
   // A friend link arrived: open right away so the player sees what happens with it.
   $effect(() => {
     if (friends.open && dialog && !dialog.open) {
-      if (typeof friends.open === 'string') {
-        tab = friends.open;
-        jump = true;
-      }
+      // A friend link lands on the friends; the stats ask for everyone on one game.
+      const fromStats = typeof friends.open === 'string';
+      tab = fromStats ? friends.open : game;
+      scope = fromStats ? 'all' : 'friends';
       friends.open = false;
-      openDialog(dialog)?.then(land);
+      openDialog(dialog);
       loadTop();
     }
   });
@@ -112,95 +106,110 @@
 
 <dialog id="friends" class="friendsdlg" bind:this={dialog}>
   <div class="teambar">
-    <h2>{t('friendsTitle')}</h2>
-    {#if friends.name}<span class="live {friends.status}" id="live">{liveLabel}</span>{/if}
+    <h2>{t('boardTitle')}</h2>
+    {#if friends.name && scope === 'friends'}<span class="live {friends.status}" id="live">{liveLabel}</span>{/if}
   </div>
-  <p class="note" class:ok={friends.notice?.ok} id="friendsNote">{note}</p>
 
-  {#if !ready}
-    <form class="nameform" id="nameForm" onsubmit={saveName}>
-      <input id="nameInput" bind:this={nameInput} bind:value={draft} maxlength="20" autocomplete="nickname" enterkeyhint="done" placeholder={t('namePh')} aria-label={t('namePh')} />
-      <button class="btn gold" id="nameBtn">{t(editing ? 'saveName' : 'proceed')}</button>
-    </form>
-  {:else}
-    <div id="friendsBody">
-      {#if friends.incoming.length}
-        <h3 class="subtitle">{t('requestsTitle')}</h3>
-        <ul class="reqs" id="incoming">
-          {#each friends.incoming as p (p.pub)}
-            <li class="req in">
-              <span class="who">{p.name || '?'}</span>
-              <button type="button" class="btn sm gold" onclick={() => accept(p.pub)}>{t('accept')}</button>
-              <button type="button" class="btn sm" onclick={() => reject(p.pub)}>{t('reject')}</button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
+  <div class="boardtabs">
+    {#if friends.week || top?.week}
+      <div class="seg" role="group">
+        <button type="button" aria-pressed={tab === 'day'} onclick={() => (tab = 'day')}>{t('tabDay')}</button>
+        <button type="button" aria-pressed={tab === 'week'} onclick={() => (tab = 'week')}>{t('tabWeek')}</button>
+      </div>
+    {/if}
+    <div class="seg" role="group" id="scope">
+      <button type="button" aria-pressed={scope === 'friends'} onclick={() => (scope = 'friends')}>
+        {t('scopeFriends')}{#if friends.incoming.length}<span class="dot"></span>{/if}
+      </button>
+      <button type="button" aria-pressed={scope === 'all'} onclick={() => (scope = 'all')}>{t('topTitle')}</button>
+    </div>
+  </div>
 
-      {#if friends.week}
-        <div class="seg" role="group">
-          <button type="button" aria-pressed={tab === 'day'} onclick={() => (tab = 'day')}>{t('tabDay')}</button>
-          <button type="button" aria-pressed={tab === 'week'} onclick={() => (tab = 'week')}>{t('tabWeek')}</button>
-        </div>
-      {/if}
-
-      {#key friends.rev}
-      <ol class="ranks" class:jewels={!week} id="friendRanks">
-        {#each rows as p, i (p.pub)}
-          {@const isMe = p.pub === friends.myPub}
-          <li class="rank has-x" class:solved={p.solved} class:me={isMe} class:flash={friends.changed.has(p.pub)}>
-            <span class="pos">{p.solved ? i + 1 : '–'}</span>
-            <span class="who">{p.name || '?'}{#if isMe}<small>{t('you')}</small>{/if}</span>
-            <span class="what">{what(p)}</span>
-            <span class="marks">{#if p.pad}<span class="tag">{t('padMark')}</span>{/if}{#if !week && p.jewel}{@render jewel()}{/if}</span>
-            {#if isMe}<span></span>{:else}
-              <button type="button" class="x" aria-label={t('remove', { name: p.name })} onclick={() => unfriend(p.pub)}>×</button>
-            {/if}
+  {#if scope === 'all'}
+    {#if board}
+      <ol class="ranks" class:jewels={tab !== 'week'} id="topRanks">
+        {#each board.top as r, i (i)}
+          <li class="rank solved" class:me={r.me}>
+            <span class="pos">{i + 1}</span>
+            <span class="who">{r.name || t('anon')}{#if r.me}<small>{t('you')}</small>{/if}</span>
+            <span class="what">{t('solved', { n: r.tries })}{timeText(r.time)}</span>
+            <span class="marks">{#if r.pad}<span class="tag">{t('padMark')}</span>{/if}{#if tab !== 'week' && r.jewel}{@render jewel()}{/if}</span>
           </li>
         {/each}
-        {#if rows.length < 2}<li class="empty">{t('noFriends')}</li>{/if}
+        {#if !board.top.length}<li class="empty">{t('topEmpty')}</li>{/if}
       </ol>
-      {/key}
-
-      {#if board}
-        <h3 class="subtitle" bind:this={topTitle}>{t('topTitle')} · {t(tab === 'week' ? 'tabWeek' : 'tabDay').toLowerCase()}</h3>
-        <ol class="ranks" class:jewels={tab !== 'week'} id="topRanks">
-          {#each board.top as r, i (i)}
-            <li class="rank solved" class:me={r.me}>
-              <span class="pos">{i + 1}</span>
-              <span class="who">{r.name || t('anon')}{#if r.me}<small>{t('you')}</small>{/if}</span>
-              <span class="what">{t('solved', { n: r.tries })}{timeText(r.time)}</span>
-              <span class="marks">{#if r.pad}<span class="tag">{t('padMark')}</span>{/if}{#if tab !== 'week' && r.jewel}{@render jewel()}{/if}</span>
-            </li>
-          {/each}
-          {#if !board.top.length}<li class="empty">{t('topEmpty')}</li>{/if}
-        </ol>
-        {#if board.pos > TOP_N}<p class="note topme">{t('topYou', { p: board.pos, n: board.total })}</p>
-        {:else if !board.pos && board.total}<p class="note topme">{t('topNotYet', { n: board.total })}</p>{/if}
-      {/if}
-
-      {#if friends.outgoing.length}
-        <h3 class="subtitle">{t('pendingTitle')}</h3>
-        <ul class="reqs" id="outgoing">
-          {#each friends.outgoing as p (p.pub)}
-            <li class="req">
-              <span class="who">{p.name || '?'}</span>
-              <button type="button" class="btn sm" onclick={() => cancel(p.pub)}>{t('cancel')}</button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-
-      <div class="teamactions">
-        <button class="btn gold" id="friendLinkBtn" onclick={shareLink}>{linkLabel ?? t('myLink')}</button>
-        <button class="linkbtn" id="renameBtn" onclick={rename}>{t('rename')}</button>
-      </div>
-      <form class="nameform addform" onsubmit={addPasted}>
-        <input id="pasteInput" bind:value={pasted} autocomplete="off" enterkeyhint="send" placeholder={t('pastePh')} aria-label={t('pastePh')} />
-        <button class="btn" disabled={!pasted.trim()}>{t('pasteAdd')}</button>
+      {#if board.pos > TOP_N}<p class="note topme">{t('topYou', { p: board.pos, n: board.total })}</p>
+      {:else if !board.pos && board.total}<p class="note topme">{t('topNotYet', { n: board.total })}</p>{/if}
+    {:else if !ui.online}
+      <p class="note">{t('offlineBanner')}</p>
+    {/if}
+    {#if !friends.name}
+      <!-- without a nickname the player's own line reads "anonymous": the friends side is where it is set -->
+      <p class="note">{t('anonHint')} <button type="button" class="linkbtn" onclick={() => (scope = 'friends')}>{t('namePh')}</button></p>
+    {/if}
+  {:else}
+    <p class="note" class:ok={friends.notice?.ok} id="friendsNote">{note}</p>
+    {#if !ready}
+      <form class="nameform" id="nameForm" onsubmit={saveName}>
+        <input id="nameInput" bind:this={nameInput} bind:value={draft} maxlength="20" autocomplete="nickname" enterkeyhint="done" placeholder={t('namePh')} aria-label={t('namePh')} />
+        <button class="btn gold" id="nameBtn">{t(editing ? 'saveName' : 'proceed')}</button>
       </form>
-      <p class="note pastehint">{t('pasteHint')}</p>
-    </div>
+    {:else}
+      <div id="friendsBody">
+        {#if friends.incoming.length}
+          <h3 class="subtitle">{t('requestsTitle')}</h3>
+          <ul class="reqs" id="incoming">
+            {#each friends.incoming as p (p.pub)}
+              <li class="req in">
+                <span class="who">{p.name || '?'}</span>
+                <button type="button" class="btn sm gold" onclick={() => accept(p.pub)}>{t('accept')}</button>
+                <button type="button" class="btn sm" onclick={() => reject(p.pub)}>{t('reject')}</button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+
+        {#key friends.rev}
+        <ol class="ranks" class:jewels={!week} id="friendRanks">
+          {#each rows as p, i (p.pub)}
+            {@const isMe = p.pub === friends.myPub}
+            <li class="rank has-x" class:solved={p.solved} class:me={isMe} class:flash={friends.changed.has(p.pub)}>
+              <span class="pos">{p.solved ? i + 1 : '–'}</span>
+              <span class="who">{p.name || '?'}{#if isMe}<small>{t('you')}</small>{/if}</span>
+              <span class="what">{what(p)}</span>
+              <span class="marks">{#if p.pad}<span class="tag">{t('padMark')}</span>{/if}{#if !week && p.jewel}{@render jewel()}{/if}</span>
+              {#if isMe}<span></span>{:else}
+                <button type="button" class="x" aria-label={t('remove', { name: p.name })} onclick={() => unfriend(p.pub)}>×</button>
+              {/if}
+            </li>
+          {/each}
+          {#if rows.length < 2}<li class="empty">{t('noFriends')}</li>{/if}
+        </ol>
+        {/key}
+
+        {#if friends.outgoing.length}
+          <h3 class="subtitle">{t('pendingTitle')}</h3>
+          <ul class="reqs" id="outgoing">
+            {#each friends.outgoing as p (p.pub)}
+              <li class="req">
+                <span class="who">{p.name || '?'}</span>
+                <button type="button" class="btn sm" onclick={() => cancel(p.pub)}>{t('cancel')}</button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+
+        <div class="teamactions">
+          <button class="btn gold" id="friendLinkBtn" onclick={shareLink}>{linkLabel ?? t('myLink')}</button>
+          <button class="linkbtn" id="renameBtn" onclick={rename}>{t('rename')}</button>
+        </div>
+        <form class="nameform addform" onsubmit={addPasted}>
+          <input id="pasteInput" bind:value={pasted} autocomplete="off" enterkeyhint="send" placeholder={t('pastePh')} aria-label={t('pastePh')} />
+          <button class="btn" disabled={!pasted.trim()}>{t('pasteAdd')}</button>
+        </form>
+        <p class="note pastehint">{t('pasteHint')}</p>
+      </div>
+    {/if}
   {/if}
   <form method="dialog"><button class="btn wide">{t('close')}</button></form>
 </dialog>
